@@ -18,24 +18,29 @@ App ni simpan semua kedai & supplier kain masa trip Guangzhou (1 hingga 6 Dis 20
 
 ---
 
-## B. Guna masa hunting (siang)
+## B. Guna masa hunting (siang) — versi 2.0: satu kedai = satu folder
 
-1. Masuk kedai, tekan **＋ Tambah**.
-2. Tekan **📷 Tambah gambar**, pilih **Take Photo** (atau Photo Library). Boleh tambah banyak: kain, label harga, swatch, test basah.
-3. Isi **Nama kedai** (wajib). Yang lain isi apa yang sempat.
-4. Tekan **🪪 Kad nama**, snap kad nama dia. Tak payah taip WeChat kalau rushing.
-5. Harga taip dalam **RMB**. App kira RM sendiri.
-6. Tanda **Hydrochromic Ya/Tak**, bagi **rating bintang**, tanda siapa jumpa.
-7. Tekan **Simpan**.
+**Kedai baru:**
+1. Masuk kedai, tekan **＋ Kedai baru**.
+2. Snap **🏪 Gambar kedai** (depan kedai, signboard, no. lot) dan **🪪 Kad nama**.
+3. Isi **Nama kedai** (wajib), bangunan, tingkat, lot, WeChat. Tekan **Simpan & tambah kain**.
 
-Tips: Default dah set **Organic cotton, 160 gsm**. Tukar kalau lain.
+**Tambah kain dalam kedai tu (boleh banyak):**
+4. Snap **📷 Gambar kain** (kain, label harga, swatch, test basah).
+5. Isi nama/kod kain (pilihan), jenis, GSM, texture, hydrochromic, harga **RMB** (app kira RM), MOQ.
+6. Bagi **rating** dan status kain tu.
+7. Ada kain lain dalam kedai sama? Tekan **Simpan + kain lain**. Dah habis? Tekan **Simpan**.
+
+Nak tambah kain kemudian: buka kedai (tab **Kedai**) → **＋ Tambah kain dalam kedai ni**.
+
+Tips: Default kain dah set **Organic cotton, 160 gsm**. Tukar kalau lain.
 
 ---
 
 ### Baru dalam versi 1.1
 - **Gambar kedai:** dalam bahagian Kedai, tekan **🏪 Gambar kedai**. Snap depan kedai, signboard, no. lot. Senang cari balik esok.
 - **Texture kain:** pilih satu atau lebih (Licin, Ribbed, Waffle, Mesh, Pique, Terry, Slub, Brushed, Crinkle) + nota texture. Tak wajib.
-- **Favourite ♥:** supplier rating ★4 atau ★5 masuk tab **Favourite** auto. Boleh tekan ♡/♥ dalam detail supplier untuk tambah atau buang manual. Tab Favourite susun ikut bangunan & tingkat, ada butang WeChat & Call, sesuai untuk plan pergi semula dan deal hari seterusnya.
+- **Favourite ♥:** kedai yang ada kain rating ★4 atau ★5 masuk tab **Favourite** auto. Boleh tekan ♡/♥ dalam page kedai untuk tambah atau buang manual. Tab Favourite susun ikut bangunan & tingkat, ada butang WeChat & Call, sesuai untuk plan pergi semula dan deal hari seterusnya.
 
 ---
 
@@ -43,10 +48,10 @@ Tips: Default dah set **Organic cotton, 160 gsm**. Tukar kalau lain.
 
 1. Tekan tab **Review Malam** kat bawah.
 2. Pilih hari tu (cth "Rabu, 2 Dis").
-3. Tunjuk phone kat Ilyas & Adieb. Satu supplier satu skrin, macam slide.
+3. Tunjuk phone kat Ilyas & Adieb. Satu kain satu skrin (nama kedai tertera kat atas), macam slide.
 4. Leret kiri/kanan atau tekan **Seterusnya**.
-5. Tekan **✓ Shortlist**, **? Mungkin** atau **✕ Reject**. Lepas tekan, app auto pergi ke supplier seterusnya.
-6. Nak banding harga? Tab **Banding**, tanda supplier, tengok sebelah-menyebelah. Petak hijau = paling bagus dalam baris tu.
+5. Tekan **✓ Shortlist**, **? Mungkin** atau **✕ Reject**. Lepas tekan, app auto pergi ke kain seterusnya.
+6. Nak banding harga? Tab **Banding**, tanda kain (boleh dari kedai berlainan), tengok sebelah-menyebelah. Petak hijau = paling bagus dalam baris tu.
 
 ---
 
@@ -64,7 +69,7 @@ Untuk restore (cth tukar phone): tab **Backup**, tekan **⬆ Restore**, pilih fa
 
 ## E. Export untuk partner / Drive
 
-- **📊 Excel (CSV):** satu baris satu supplier. Buka dalam Excel/Numbers/Google Sheets.
+- **📊 Excel (CSV):** satu baris satu kain (dengan info kedai sekali). Buka dalam Excel/Numbers/Google Sheets.
 - **📄 Laporan PDF:** ada gambar. Tekan, keluar skrin Print, **cubit (zoom out) preview** tu, tekan Share, **Save to Files**. Jadi PDF.
 
 ---
