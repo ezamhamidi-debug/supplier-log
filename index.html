@@ -1,0 +1,738 @@
+<!doctype html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>OFFNORM Supplier Log</title>
+<meta name="theme-color" content="#111111">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Supplier Log">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{
+  --bg:#f4f3ef; --card:#ffffff; --ink:#151515; --muted:#6b6a66; --line:#e2e0da;
+  --accent:#d8ff3d; --accent-ink:#151515; --blue:#2f6fed;
+  --ok:#1f9d55; --maybe:#d99a00; --no:#d64541; --new:#8a8a8a;
+  --radius:14px;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#0f0f0f; --card:#1b1b1b; --ink:#f2f2f0; --muted:#9b9a96; --line:#2c2c2c; }
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+html,body{margin:0; background:var(--bg); color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif; font-size:16px;}
+body{padding-bottom:calc(76px + env(safe-area-inset-bottom));}
+header.top{position:sticky; top:0; z-index:20; background:var(--bg);
+  padding:calc(10px + env(safe-area-inset-top)) 16px 10px; border-bottom:1px solid var(--line);
+  display:flex; align-items:center; gap:10px}
+header.top h1{font-size:18px; margin:0; letter-spacing:.02em; flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+header.top .brand{font-weight:900; letter-spacing:.08em}
+main{padding:12px 16px 24px; max-width:720px; margin:0 auto}
+button{font:inherit; color:inherit}
+.btn{border:1px solid var(--line); background:var(--card); border-radius:12px; padding:11px 14px; font-weight:600; cursor:pointer}
+.btn.primary{background:var(--ink); color:var(--bg); border-color:var(--ink)}
+.btn.accent{background:var(--accent); color:var(--accent-ink); border-color:var(--accent)}
+.btn.small{padding:7px 10px; font-size:14px; border-radius:10px}
+.btn.danger{color:var(--no)}
+.btn.block{display:block; width:100%; text-align:center}
+.iconbtn{border:none; background:none; font-size:15px; font-weight:600; padding:8px 4px; cursor:pointer; color:var(--blue)}
+nav.tabs{position:fixed; left:0; right:0; bottom:0; z-index:30; background:var(--card); border-top:1px solid var(--line);
+  display:flex; padding-bottom:env(safe-area-inset-bottom)}
+nav.tabs a{flex:1; text-align:center; padding:9px 0 8px; font-size:11px; color:var(--muted); text-decoration:none; font-weight:600}
+nav.tabs a .ic{display:block; font-size:21px; line-height:1.2}
+nav.tabs a.on{color:var(--ink)}
+.fab{position:fixed; right:16px; bottom:calc(86px + env(safe-area-inset-bottom)); z-index:25; background:var(--accent); color:var(--accent-ink);
+  border:none; border-radius:999px; padding:15px 20px; font-weight:800; font-size:16px; box-shadow:0 6px 20px rgba(0,0,0,.25)}
+.chips{display:flex; gap:8px; overflow-x:auto; padding:2px 0 10px; scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none; border:1px solid var(--line); background:var(--card); border-radius:999px; padding:7px 12px; font-size:14px; font-weight:600; cursor:pointer; white-space:nowrap}
+.chip.on{background:var(--ink); color:var(--bg); border-color:var(--ink)}
+input,select,textarea{font:inherit; font-size:16px; color:var(--ink); background:var(--card); border:1px solid var(--line); border-radius:10px; padding:11px 12px; width:100%}
+textarea{min-height:80px; resize:vertical}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--blue); outline-offset:-1px}
+.search{margin-bottom:10px}
+.card{background:var(--card); border:1px solid var(--line); border-radius:var(--radius); padding:12px; margin-bottom:10px}
+.entry{display:flex; gap:12px; align-items:flex-start; cursor:pointer}
+.thumb{width:76px; height:76px; border-radius:10px; object-fit:cover; background:var(--line); flex:none; display:flex; align-items:center; justify-content:center; color:var(--muted); font-size:26px}
+.entry .info{flex:1; min-width:0}
+.entry h3{margin:0 0 3px; font-size:16px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.sub{color:var(--muted); font-size:13px; line-height:1.35}
+.price{font-weight:800; font-size:15px; margin-top:4px}
+.badge{display:inline-block; font-size:11px; font-weight:800; letter-spacing:.04em; text-transform:uppercase; padding:3px 7px; border-radius:6px; color:#fff; background:var(--new)}
+.badge.Shortlist{background:var(--ok)} .badge.Mungkin{background:var(--maybe)} .badge.Reject{background:var(--no)}
+.badge.hydro{background:var(--blue)}
+.stars{color:#f2b600; letter-spacing:1px; font-size:13px}
+.empty{text-align:center; color:var(--muted); padding:48px 12px}
+.empty .big{font-size:44px}
+fieldset{border:none; margin:0 0 14px; padding:0}
+legend{font-size:12px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); margin-bottom:8px; padding:0}
+label.f{display:block; margin-bottom:10px}
+label.f > span{display:block; font-size:14px; font-weight:600; margin-bottom:5px}
+label.f > span em{font-style:normal; color:var(--no)}
+.row{display:flex; gap:10px}
+.row > *{flex:1; min-width:0}
+.seg{display:flex; gap:6px; flex-wrap:wrap}
+.seg button{flex:1; min-width:70px; border:1px solid var(--line); background:var(--card); border-radius:10px; padding:10px 6px; font-weight:600; font-size:14px; cursor:pointer}
+.seg button.on{background:var(--ink); color:var(--bg); border-color:var(--ink)}
+.seg.status button.on[data-v="Shortlist"]{background:var(--ok); border-color:var(--ok); color:#fff}
+.seg.status button.on[data-v="Mungkin"]{background:var(--maybe); border-color:var(--maybe); color:#fff}
+.seg.status button.on[data-v="Reject"]{background:var(--no); border-color:var(--no); color:#fff}
+.ratepick{display:flex; gap:4px}
+.ratepick button{border:none; background:none; font-size:32px; padding:0 2px; color:var(--line); cursor:pointer}
+.ratepick button.on{color:#f2b600}
+.photos{display:grid; grid-template-columns:repeat(auto-fill,minmax(88px,1fr)); gap:8px}
+.ph{position:relative; aspect-ratio:1; border-radius:10px; overflow:hidden; background:var(--line)}
+.ph img{width:100%; height:100%; object-fit:cover; display:block}
+.ph .x{position:absolute; top:4px; right:4px; width:26px; height:26px; border-radius:50%; border:none; background:rgba(0,0,0,.65); color:#fff; font-size:15px; line-height:26px; padding:0; cursor:pointer}
+.addph{aspect-ratio:1; border:2px dashed var(--line); border-radius:10px; display:flex; flex-direction:column; align-items:center; justify-content:center; color:var(--muted); font-size:13px; font-weight:600; cursor:pointer; text-align:center}
+.addph .plus{font-size:26px}
+.hint{font-size:13px; color:var(--muted); margin:4px 0 0}
+.rmhint{font-size:13px; color:var(--ok); font-weight:700; margin-top:5px}
+.savebar{position:fixed; left:0; right:0; bottom:calc(60px + env(safe-area-inset-bottom)); z-index:26; background:var(--bg); border-top:1px solid var(--line); padding:10px 16px; display:flex; gap:10px}
+.savebar .btn{flex:1}
+.detail-hero{width:100%; aspect-ratio:4/3; object-fit:cover; border-radius:var(--radius); background:var(--line); display:block}
+dl.kv{display:grid; grid-template-columns:120px 1fr; gap:8px 10px; margin:0; font-size:15px}
+dl.kv dt{color:var(--muted); font-size:14px}
+dl.kv dd{margin:0; font-weight:600; word-break:break-word}
+h2.sec{font-size:13px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); margin:18px 0 8px}
+/* Review */
+.review{position:fixed; inset:0; z-index:50; background:#0d0d0d; color:#f2f2f0; display:flex; flex-direction:column;
+  padding:calc(10px + env(safe-area-inset-top)) 0 env(safe-area-inset-bottom)}
+.review .rtop{display:flex; align-items:center; padding:0 16px 8px; gap:10px}
+.review .rtop .count{flex:1; font-weight:700; font-size:15px}
+.review .rbody{flex:1; overflow-y:auto; padding:0 16px 10px}
+.review .rimg{width:100%; aspect-ratio:4/3; object-fit:cover; border-radius:14px; background:#222; display:block}
+.review .strip{display:flex; gap:6px; overflow-x:auto; margin-top:8px}
+.review .strip img{width:60px; height:60px; object-fit:cover; border-radius:8px; flex:none; opacity:.6; cursor:pointer}
+.review .strip img.on{opacity:1; outline:2px solid var(--accent)}
+.review h2{font-size:24px; margin:12px 0 2px}
+.review .loc{color:#aaa; font-size:14px}
+.review .bigprice{font-size:30px; font-weight:900; margin:10px 0 2px; color:var(--accent)}
+.review .facts{display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px}
+.review .fact{background:#1c1c1c; border-radius:10px; padding:9px 10px}
+.review .fact b{display:block; font-size:11px; color:#999; letter-spacing:.06em; text-transform:uppercase; font-weight:700; margin-bottom:2px}
+.review .note{background:#1c1c1c; border-radius:10px; padding:10px; margin-top:8px; white-space:pre-wrap; font-size:15px}
+.review .rbtm{padding:10px 16px; display:flex; gap:8px; border-top:1px solid #222}
+.review .rbtm button{flex:1; border:none; border-radius:12px; padding:14px 4px; font-weight:800; font-size:15px; color:#fff; background:#2a2a2a; cursor:pointer}
+.review .rbtm button.s.on,.review .rbtm button.s:active{background:var(--ok)}
+.review .rbtm button.m.on{background:var(--maybe)}
+.review .rbtm button.r.on{background:var(--no)}
+.review .nav{display:flex; gap:8px; padding:0 16px 8px}
+.review .nav button{flex:1; background:#1c1c1c; border:none; color:#fff; border-radius:10px; padding:11px; font-weight:700; font-size:15px; cursor:pointer}
+/* Compare */
+.cmpwrap{overflow-x:auto; -webkit-overflow-scrolling:touch; border:1px solid var(--line); border-radius:var(--radius); background:var(--card)}
+table.cmp{border-collapse:collapse; font-size:14px; min-width:100%}
+table.cmp th,table.cmp td{border-bottom:1px solid var(--line); padding:8px 10px; text-align:left; vertical-align:top; min-width:130px}
+table.cmp th:first-child,table.cmp td:first-child{position:sticky; left:0; background:var(--card); min-width:96px; color:var(--muted); font-weight:600; font-size:13px; z-index:1}
+table.cmp img{width:110px; height:110px; object-fit:cover; border-radius:8px}
+table.cmp td.best{background:rgba(31,157,85,.14); font-weight:800}
+.pick{display:flex; align-items:center; gap:10px; padding:8px 4px; border-bottom:1px solid var(--line); cursor:pointer}
+.pick input{width:22px; height:22px; flex:none}
+.toast{position:fixed; left:50%; transform:translateX(-50%); bottom:calc(140px + env(safe-area-inset-bottom)); z-index:99; background:var(--ink); color:var(--bg);
+  padding:11px 16px; border-radius:12px; font-weight:700; font-size:14px; box-shadow:0 6px 20px rgba(0,0,0,.3); max-width:90%; text-align:center}
+.warn{background:#fff6d6; color:#5c4500; border:1px solid #f0d77a; border-radius:12px; padding:10px 12px; font-size:14px; margin-bottom:10px}
+@media (prefers-color-scheme: dark){ .warn{background:#3a3000; color:#ffe38a; border-color:#6b5700} }
+.lightbox{position:fixed; inset:0; z-index:80; background:rgba(0,0,0,.94); display:flex; align-items:center; justify-content:center}
+.lightbox img{max-width:100%; max-height:100%}
+.stat{display:flex; gap:10px; margin-bottom:12px}
+.stat div{flex:1; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:10px; text-align:center}
+.stat b{display:block; font-size:22px}
+.stat span{font-size:12px; color:var(--muted); font-weight:600}
+/* Print report */
+#print{display:none}
+@media print{
+  body{background:#fff; color:#000; padding:0}
+  #app, nav.tabs, .fab, header.top, .savebar, .toast{display:none !important}
+  #print{display:block; font-size:11pt}
+  #print h1{font-size:18pt; margin:0 0 4pt}
+  #print .p-entry{page-break-inside:avoid; border-top:1px solid #999; padding:8pt 0; display:flex; gap:10pt}
+  #print .p-entry img{width:110pt; height:110pt; object-fit:cover}
+  #print .p-imgs{display:flex; flex-wrap:wrap; gap:4pt; width:230pt; flex:none}
+  #print .p-imgs img{width:72pt; height:72pt}
+  #print .p-imgs img:first-child{width:150pt; height:150pt}
+  #print h3{margin:0 0 3pt; font-size:13pt}
+  #print table{border-collapse:collapse; font-size:9.5pt}
+  #print td{padding:1pt 6pt 1pt 0; vertical-align:top}
+  #print td:first-child{color:#555}
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="print"></div>
+<input type="file" id="filepick" accept="image/*" multiple hidden>
+<input type="file" id="restorepick" accept="application/json,.json" hidden>
+<script>
+'use strict';
+/* ================= DB ================= */
+const DB_NAME='offnorm-supplier-log', DB_VER=1;
+let dbp=null;
+function db(){
+  if(dbp) return dbp;
+  dbp=new Promise((res,rej)=>{
+    const r=indexedDB.open(DB_NAME,DB_VER);
+    r.onupgradeneeded=()=>{const d=r.result;
+      if(!d.objectStoreNames.contains('entries')) d.createObjectStore('entries',{keyPath:'id'});
+      if(!d.objectStoreNames.contains('photos')) d.createObjectStore('photos',{keyPath:'id'});
+      if(!d.objectStoreNames.contains('meta')) d.createObjectStore('meta',{keyPath:'k'});
+    };
+    r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error);
+  });
+  return dbp;
+}
+async function tx(store,mode,fn){
+  const d=await db();
+  return new Promise((res,rej)=>{
+    const t=d.transaction(store,mode); const s=t.objectStore(store); let out;
+    Promise.resolve(fn(s)).then(v=>out=v);
+    t.oncomplete=()=>res(out); t.onerror=()=>rej(t.error); t.onabort=()=>rej(t.error);
+  });
+}
+const req2p=r=>new Promise((res,rej)=>{r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error);});
+const idb={
+  all:(st)=>tx(st,'readonly',s=>req2p(s.getAll())),
+  get:(st,k)=>tx(st,'readonly',s=>req2p(s.get(k))),
+  put:(st,v)=>tx(st,'readwrite',s=>{s.put(v)}),
+  del:(st,k)=>tx(st,'readwrite',s=>{s.delete(k)}),
+  clear:(st)=>tx(st,'readwrite',s=>{s.clear()}),
+};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+
+/* ================= Settings ================= */
+const DEFAULT_SETTINGS={rate:0.62, me:'Ezam', lastBackup:null};
+let settings={...DEFAULT_SETTINGS};
+async function loadSettings(){ const m=await idb.get('meta','settings'); if(m) settings={...DEFAULT_SETTINGS,...m.v}; }
+async function saveSettings(){ await idb.put('meta',{k:'settings',v:settings}); }
+
+/* ================= Helpers ================= */
+const $=(s,el=document)=>el.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const todayStr=()=>{const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
+const BULAN=['Jan','Feb','Mac','Apr','Mei','Jun','Jul','Ogo','Sep','Okt','Nov','Dis'];
+const HARI=['Ahad','Isnin','Selasa','Rabu','Khamis','Jumaat','Sabtu'];
+function fmtDay(s){ if(!s) return ''; const [y,m,d]=s.split('-').map(Number); const dt=new Date(y,m-1,d); return HARI[dt.getDay()]+', '+d+' '+BULAN[m-1]; }
+function fmtDayShort(s){ const [y,m,d]=s.split('-').map(Number); return d+' '+BULAN[m-1]; }
+const num=v=>{const n=parseFloat(String(v??'').replace(',','.')); return isFinite(n)?n:null;};
+const rm=rmb=>{const n=num(rmb); return n==null?null:n*settings.rate;};
+const money=(n,cur)=>n==null?'-':(cur==='RMB'?'¥':'RM')+n.toFixed(2);
+const stars=n=>n?'★'.repeat(n)+'☆'.repeat(5-n):'';
+const UNIT_LABEL={meter:'meter',kg:'kg',yard:'yard',roll:'gulung',pcs:'helai'};
+function toast(msg,ms=2200){ const t=document.createElement('div'); t.className='toast'; t.textContent=msg; document.body.appendChild(t); setTimeout(()=>t.remove(),ms); }
+function entryTitle(e){ return e.shopName||'(Tiada nama kedai)'; }
+function entryLoc(e){ return [e.building,e.floor&&('Tkt '+e.floor),e.lot&&('Lot '+e.lot)].filter(Boolean).join(' · '); }
+function fabricLine(e){ return [e.fabricType==='Lain-lain'?(e.fabricOther||'Lain-lain'):e.fabricType, e.gsm&&(e.gsm+' gsm'), e.composition].filter(Boolean).join(' · '); }
+
+/* photo blobs -> object URLs (cached) */
+const urlCache=new Map();
+async function photoURL(id){
+  if(!id) return null;
+  if(urlCache.has(id)) return urlCache.get(id);
+  const p=await idb.get('photos',id); if(!p) return null;
+  const u=URL.createObjectURL(p.blob); urlCache.set(id,u); return u;
+}
+async function hydrateImgs(root){
+  for(const img of root.querySelectorAll('img[data-pid]')){
+    const u=await photoURL(img.dataset.pid); if(u) img.src=u;
+  }
+}
+
+/* compress image: max 1600px long side, JPEG 0.72 */
+async function compress(file,max=1600,q=0.72){
+  let src;
+  try{ src=await createImageBitmap(file,{imageOrientation:'from-image'}); }
+  catch(_){
+    src=await new Promise((res,rej)=>{const i=new Image(); i.onload=()=>res(i); i.onerror=rej; i.src=URL.createObjectURL(file);});
+  }
+  const w=src.width||src.naturalWidth, h=src.height||src.naturalHeight;
+  const sc=Math.min(1,max/Math.max(w,h));
+  const c=document.createElement('canvas'); c.width=Math.round(w*sc); c.height=Math.round(h*sc);
+  c.getContext('2d').drawImage(src,0,0,c.width,c.height);
+  return await new Promise(res=>c.toBlob(b=>res(b),'image/jpeg',q));
+}
+function pickImages(multiple=true){
+  return new Promise(res=>{
+    const inp=$('#filepick'); inp.multiple=multiple; inp.value='';
+    inp.onchange=()=>res([...inp.files]); inp.click();
+  });
+}
+async function addPhotosFromPicker(multiple){
+  const files=await pickImages(multiple); if(!files.length) return [];
+  toast('Memproses '+files.length+' gambar…',1200);
+  const ids=[];
+  for(const f of files){
+    try{ const b=await compress(f); const id='p_'+uid(); await idb.put('photos',{id,blob:b,created:Date.now()}); ids.push(id); }
+    catch(err){ console.error(err); toast('Satu gambar gagal diproses'); }
+  }
+  return ids;
+}
+
+/* ================= State / Router ================= */
+let entries=[];
+let listFilter={day:'all', status:'all', q:''};
+async function reload(){ entries=(await idb.all('entries')).sort((a,b)=>b.createdAt-a.createdAt); }
+function days(){ return [...new Set(entries.map(e=>e.day))].sort(); }
+function go(h){ location.hash=h; }
+window.addEventListener('hashchange',route);
+
+async function route(){
+  const h=location.hash.slice(1)||'/';
+  const [_,view,arg]=h.split('/');
+  window.scrollTo(0,0);
+  if(view==='new') return renderForm(null);
+  if(view==='edit') return renderForm(arg);
+  if(view==='e') return renderDetail(arg);
+  if(view==='review') return renderReviewPick();
+  if(view==='compare') return renderCompare();
+  if(view==='more') return renderMore();
+  return renderList();
+}
+function shell(title,body,{tab,left,right,fab}={}){
+  $('#app').innerHTML=`
+    <header class="top">${left||''}<h1>${title}</h1>${right||''}</header>
+    <main>${body}</main>
+    ${fab?`<button class="fab" onclick="go('#/new')">＋ Tambah</button>`:''}
+    <nav class="tabs">
+      <a href="#/" class="${tab==='list'?'on':''}"><span class="ic">☰</span>Senarai</a>
+      <a href="#/review" class="${tab==='review'?'on':''}"><span class="ic">◐</span>Review Malam</a>
+      <a href="#/compare" class="${tab==='compare'?'on':''}"><span class="ic">⇆</span>Banding</a>
+      <a href="#/more" class="${tab==='more'?'on':''}"><span class="ic">⋯</span>Backup</a>
+    </nav>`;
+}
+
+/* ================= List ================= */
+function filtered(){
+  const q=listFilter.q.trim().toLowerCase();
+  return entries.filter(e=>
+    (listFilter.day==='all'||e.day===listFilter.day) &&
+    (listFilter.status==='all'||(e.status||'Baru')===listFilter.status) &&
+    (!q || JSON.stringify([e.shopName,e.building,e.floor,e.lot,e.fabricType,e.fabricOther,e.composition,e.colors,e.notes,e.wechat,e.phone]).toLowerCase().includes(q))
+  );
+}
+function backupWarn(){
+  if(!entries.length) return '';
+  const last=settings.lastBackup; const hrs=last?(Date.now()-last)/36e5:Infinity;
+  if(hrs<20) return '';
+  return `<div class="warn">⚠ ${last?'Backup terakhir '+Math.floor(hrs)+' jam lepas':'Belum pernah backup'}. Data hanya ada dalam phone ni. <a href="#/more"><b>Backup sekarang</b></a></div>`;
+}
+async function renderList(){
+  await reload();
+  const ds=days();
+  if(listFilter.day!=='all' && !ds.includes(listFilter.day)) listFilter.day='all';
+  const list=filtered();
+  const cnt=s=>entries.filter(e=>(e.status||'Baru')===s).length;
+  const body=`
+    ${backupWarn()}
+    ${entries.length?`<div class="stat"><div><b>${entries.length}</b><span>Supplier</span></div><div><b style="color:var(--ok)">${cnt('Shortlist')}</b><span>Shortlist</span></div><div><b style="color:var(--maybe)">${cnt('Mungkin')}</b><span>Mungkin</span></div><div><b style="color:var(--no)">${cnt('Reject')}</b><span>Reject</span></div></div>`:''}
+    <input class="search" type="search" placeholder="Cari kedai, kain, warna, nota…" value="${esc(listFilter.q)}" oninput="listFilter.q=this.value; drawList()">
+    <div class="chips">
+      <button class="chip ${listFilter.day==='all'?'on':''}" onclick="listFilter.day='all'; renderList()">Semua hari</button>
+      ${ds.map(d=>`<button class="chip ${listFilter.day===d?'on':''}" onclick="listFilter.day='${d}'; renderList()">${fmtDayShort(d)}</button>`).join('')}
+    </div>
+    <div class="chips">
+      ${['all','Baru','Shortlist','Mungkin','Reject'].map(s=>`<button class="chip ${listFilter.status===s?'on':''}" onclick="listFilter.status='${s}'; renderList()">${s==='all'?'Semua status':s}</button>`).join('')}
+    </div>
+    <div id="listbox"></div>`;
+  shell('<span class="brand">OFFNORM</span> Supplier Log',body,{tab:'list',fab:true});
+  drawList();
+}
+async function drawList(){
+  const box=$('#listbox'); if(!box) return;
+  const list=filtered();
+  if(!entries.length){ box.innerHTML=`<div class="empty"><div class="big">🧵</div><p><b>Belum ada supplier.</b></p><p>Tekan <b>＋ Tambah</b> bila jumpa kedai pertama.</p></div>`; return; }
+  if(!list.length){ box.innerHTML=`<div class="empty">Tiada padanan.</div>`; return; }
+  box.innerHTML=list.map(e=>{
+    const cover=(e.photos&&e.photos[0])||e.cardPhoto;
+    const p=num(e.priceRmb);
+    return `<div class="card entry" onclick="go('#/e/${e.id}')">
+      ${cover?`<img class="thumb" data-pid="${cover}" alt="">`:`<div class="thumb">🧵</div>`}
+      <div class="info">
+        <h3>${esc(entryTitle(e))}</h3>
+        <div class="sub">${esc(fabricLine(e))||'—'}</div>
+        <div class="sub">${esc(entryLoc(e))}</div>
+        <div class="price">${p!=null?`${money(p,'RMB')} <span class="sub">≈ ${money(rm(p))} / ${UNIT_LABEL[e.priceUnit]||'meter'}</span>`:'<span class="sub">Harga belum isi</span>'}</div>
+        <div style="margin-top:5px; display:flex; gap:6px; align-items:center; flex-wrap:wrap">
+          <span class="badge ${e.status||'Baru'}">${e.status||'Baru'}</span>
+          ${e.hydro==='Ya'?'<span class="badge hydro">Hydro</span>':''}
+          <span class="stars">${stars(e.rating)}</span>
+        </div>
+      </div></div>`;
+  }).join('');
+  hydrateImgs(box);
+}
+
+/* ================= Form ================= */
+const FABRICS=['Organic cotton','Cotton','Merino','Merino blend','Linen','Bamboo / Tencel','Lain-lain'];
+const PEOPLE=['Ezam','Ilyas','Adieb'];
+let draft=null;
+async function renderForm(id){
+  await reload();
+  if(id){ const e=entries.find(x=>x.id===id); if(!e) return go('#/'); draft=JSON.parse(JSON.stringify(e)); }
+  else draft={id:'e_'+uid(), createdAt:Date.now(), day:todayStr(), status:'Baru', fabricType:'Organic cotton', gsm:'160', priceUnit:'meter', moqUnit:'meter', hydro:'Tak pasti', sample:'', swatch:'', rating:0, foundBy:[settings.me], photos:[], cardPhoto:null};
+  const d=draft;
+  const seg=(key,opts,cls='')=>`<div class="seg ${cls}" data-key="${key}">${opts.map(o=>`<button type="button" data-v="${esc(o)}" class="${d[key]===o?'on':''}">${esc(o)}</button>`).join('')}</div>`;
+  const inp=(key,label,attrs='')=>`<label class="f"><span>${label}</span><input data-key="${key}" value="${esc(d[key]||'')}" ${attrs}></label>`;
+  const body=`
+  <form id="ef" onsubmit="return false">
+    <fieldset><legend>Gambar kain / swatch</legend>
+      <div class="photos" id="phgrid"></div>
+      <p class="hint">Tangkap banyak gambar: kain, label harga, swatch, effect bila basah. Gambar dikecilkan auto supaya phone tak penuh.</p>
+    </fieldset>
+    <fieldset><legend>Kedai / Supplier</legend>
+      <label class="f"><span>Nama kedai / supplier <em>*</em></span><input data-key="shopName" value="${esc(d.shopName||'')}" placeholder="cth: 广州 XX 布行 / XX Textile"></label>
+      <div class="row">${inp('building','Bangunan / pasar','placeholder="cth: Zhongda Textile City"')}</div>
+      <div class="row">${inp('floor','Tingkat','placeholder="3F"')}${inp('lot','No. lot / kedai','placeholder="A-123"')}</div>
+      <div class="row">${inp('contactName','Nama orang','placeholder="cth: Mr Chen"')}</div>
+      <div class="row">${inp('wechat','WeChat ID')}${inp('phone','Telefon','type="tel" inputmode="tel"')}</div>
+      <label class="f"><span>Gambar kad nama</span></label>
+      <div class="photos" id="cardgrid"></div>
+    </fieldset>
+    <fieldset><legend>Material</legend>
+      <label class="f"><span>Jenis kain</span>${seg('fabricType',FABRICS)}</label>
+      <div id="otherbox" style="${d.fabricType==='Lain-lain'?'':'display:none'}">${inp('fabricOther','Nyatakan jenis kain')}</div>
+      <div class="row">${inp('composition','Komposisi','placeholder="cth: 100% organic cotton"')}</div>
+      <div class="row">${inp('gsm','GSM','inputmode="decimal" placeholder="160"')}${inp('width','Lebar kain','placeholder="cth: 150 cm"')}</div>
+      ${inp('colors','Warna ada','placeholder="cth: hitam, olive, sand"')}
+      <label class="f"><span>Effect hydrochromic (keluar design bila basah)?</span>${seg('hydro',['Ya','Tak','Tak pasti'])}</label>
+    </fieldset>
+    <fieldset><legend>Harga & order</legend>
+      <div class="row">
+        <label class="f"><span>Harga (RMB ¥)</span><input data-key="priceRmb" inputmode="decimal" value="${esc(d.priceRmb||'')}" placeholder="0.00"></label>
+        <label class="f"><span>Per</span><select data-key="priceUnit">${Object.entries(UNIT_LABEL).map(([k,v])=>`<option value="${k}" ${d.priceUnit===k?'selected':''}>${v}</option>`).join('')}</select></label>
+      </div>
+      <div class="rmhint" id="rmhint"></div>
+      <div class="row" style="margin-top:8px">
+        ${inp('moq','MOQ (min order)','inputmode="decimal"')}
+        <label class="f"><span>Unit MOQ</span><select data-key="moqUnit">${Object.entries(UNIT_LABEL).map(([k,v])=>`<option value="${k}" ${d.moqUnit===k?'selected':''}>${v}</option>`).join('')}</select></label>
+      </div>
+      ${inp('leadTime','Lead time','placeholder="cth: 7-10 hari / stok sedia"')}
+      <label class="f"><span>Boleh dapat sample?</span>${seg('sample',['Ya','Tak','Belum tanya'])}</label>
+      <label class="f"><span>Dah ambil swatch?</span>${seg('swatch',['Ya','Belum'])}</label>
+    </fieldset>
+    <fieldset><legend>Penilaian</legend>
+      <label class="f"><span>Rating</span><div class="ratepick" id="ratepick">${[1,2,3,4,5].map(n=>`<button type="button" data-n="${n}" class="${d.rating>=n?'on':''}">★</button>`).join('')}</div></label>
+      <label class="f"><span>Siapa jumpa</span><div class="seg" id="foundby">${PEOPLE.map(p=>`<button type="button" data-v="${p}" class="${(d.foundBy||[]).includes(p)?'on':''}">${p}</button>`).join('')}</div></label>
+      <label class="f"><span>Status</span>${seg('status',['Baru','Shortlist','Mungkin','Reject'],'status')}</label>
+      <label class="f"><span>Tarikh</span><input type="date" data-key="day" value="${esc(d.day)}"></label>
+      <label class="f"><span>Nota</span><textarea data-key="notes" placeholder="Rasa kain, boleh nego, perlu follow up, dll.">${esc(d.notes||'')}</textarea></label>
+    </fieldset>
+    ${id?`<button type="button" class="btn danger block" onclick="delEntry('${d.id}')">Padam supplier ni</button>`:''}
+    <div style="height:70px"></div>
+  </form>
+  <div class="savebar"><button class="btn" onclick="history.back()">Batal</button><button class="btn primary" onclick="saveDraft()">Simpan</button></div>`;
+  shell(id?'Edit supplier':'Supplier baru',body,{tab:'list'});
+  const f=$('#ef');
+  f.addEventListener('input',ev=>{const k=ev.target.dataset.key; if(k){ d[k]=ev.target.value; if(k==='priceRmb') updRm(); }});
+  f.addEventListener('change',ev=>{const k=ev.target.dataset.key; if(k){ d[k]=ev.target.value; updRm(); }});
+  f.querySelectorAll('.seg[data-key]').forEach(sg=>sg.addEventListener('click',ev=>{
+    const b=ev.target.closest('button'); if(!b) return; const k=sg.dataset.key;
+    d[k]=(d[k]===b.dataset.v && k!=='fabricType' && k!=='status')?'':b.dataset.v;
+    sg.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x.dataset.v===d[k]));
+    if(k==='fabricType') $('#otherbox').style.display=d.fabricType==='Lain-lain'?'':'none';
+  }));
+  $('#ratepick').addEventListener('click',ev=>{const b=ev.target.closest('button'); if(!b) return; const n=+b.dataset.n; d.rating=d.rating===n?0:n;
+    $('#ratepick').querySelectorAll('button').forEach(x=>x.classList.toggle('on',d.rating>=+x.dataset.n)); });
+  $('#foundby').addEventListener('click',ev=>{const b=ev.target.closest('button'); if(!b) return; const p=b.dataset.v; d.foundBy=d.foundBy||[];
+    d.foundBy=d.foundBy.includes(p)?d.foundBy.filter(x=>x!==p):[...d.foundBy,p]; b.classList.toggle('on',d.foundBy.includes(p)); });
+  updRm(); drawPhotoGrids();
+}
+function updRm(){ const el=$('#rmhint'); if(!el||!draft) return; const p=num(draft.priceRmb);
+  el.textContent=p!=null?`≈ ${money(rm(p))} / ${UNIT_LABEL[draft.priceUnit]||'meter'}  (kadar ¥1 = RM${settings.rate})`:''; }
+async function drawPhotoGrids(){
+  const g=$('#phgrid'); if(!g) return;
+  g.innerHTML=draft.photos.map((p,i)=>`<div class="ph"><img data-pid="${p}" alt=""><button type="button" class="x" onclick="rmPhoto(${i})">✕</button></div>`).join('')+
+    `<div class="addph" onclick="addPh()"><span class="plus">📷</span>Tambah gambar</div>`;
+  const c=$('#cardgrid');
+  c.innerHTML=draft.cardPhoto?`<div class="ph"><img data-pid="${draft.cardPhoto}" alt=""><button type="button" class="x" onclick="rmCard()">✕</button></div>`:`<div class="addph" onclick="addCard()"><span class="plus">🪪</span>Kad nama</div>`;
+  hydrateImgs(g); hydrateImgs(c);
+}
+async function addPh(){ const ids=await addPhotosFromPicker(true); draft.photos.push(...ids); drawPhotoGrids(); }
+async function addCard(){ const ids=await addPhotosFromPicker(false); if(ids[0]) draft.cardPhoto=ids[0]; drawPhotoGrids(); }
+function rmPhoto(i){ draft.photos.splice(i,1); drawPhotoGrids(); }
+function rmCard(){ draft.cardPhoto=null; drawPhotoGrids(); }
+async function saveDraft(){
+  if(!draft.shopName||!draft.shopName.trim()){ toast('Isi nama kedai dulu'); $('[data-key=shopName]').focus(); return; }
+  draft.updatedAt=Date.now();
+  await idb.put('entries',draft);
+  await cleanupPhotos();
+  toast('Disimpan ✓');
+  const id=draft.id; draft=null; go('#/e/'+id);
+}
+async function delEntry(id){
+  if(!confirm('Padam supplier ni? Tak boleh undo.')) return;
+  await idb.del('entries',id); await cleanupPhotos(); draft=null; toast('Dipadam'); go('#/');
+}
+async function cleanupPhotos(){
+  const es=await idb.all('entries'); const used=new Set();
+  es.forEach(e=>{(e.photos||[]).forEach(p=>used.add(p)); if(e.cardPhoto) used.add(e.cardPhoto);});
+  if(draft){ (draft.photos||[]).forEach(p=>used.add(p)); if(draft.cardPhoto) used.add(draft.cardPhoto); }
+  const ps=await tx('photos','readonly',s=>req2p(s.getAllKeys()));
+  for(const k of ps) if(!used.has(k)){ await idb.del('photos',k); urlCache.delete(k); }
+}
+
+/* ================= Detail ================= */
+function kvRows(e){
+  const p=num(e.priceRmb);
+  return [
+    ['Bangunan',e.building],['Tingkat',e.floor],['Lot',e.lot],['Orang',e.contactName],['WeChat',e.wechat],['Telefon',e.phone],
+    ['Kain',e.fabricType==='Lain-lain'?(e.fabricOther||'Lain-lain'):e.fabricType],['Komposisi',e.composition],['GSM',e.gsm],['Lebar',e.width],['Warna',e.colors],['Hydrochromic',e.hydro],
+    ['Harga',p!=null?`${money(p,'RMB')} (≈ ${money(rm(p))}) / ${UNIT_LABEL[e.priceUnit]||'meter'}`:''],
+    ['MOQ',e.moq?`${e.moq} ${UNIT_LABEL[e.moqUnit]||''}`:''],['Lead time',e.leadTime],['Sample',e.sample],['Swatch',e.swatch],
+    ['Jumpa oleh',(e.foundBy||[]).join(', ')],['Tarikh',fmtDay(e.day)]
+  ].filter(r=>r[1]);
+}
+async function renderDetail(id){
+  await reload(); const e=entries.find(x=>x.id===id); if(!e) return go('#/');
+  const imgs=[...(e.photos||[])];
+  const body=`
+    ${imgs.length?`<img class="detail-hero" data-pid="${imgs[0]}" onclick="lightbox('${imgs[0]}')" alt="">`:''}
+    ${imgs.length>1?`<div class="photos" style="margin-top:8px">${imgs.slice(1).map(p=>`<div class="ph" onclick="lightbox('${p}')"><img data-pid="${p}" alt=""></div>`).join('')}</div>`:''}
+    <h2 style="margin:14px 0 2px; font-size:22px">${esc(entryTitle(e))}</h2>
+    <div class="sub">${esc(entryLoc(e))}</div>
+    <div style="margin:8px 0; display:flex; gap:6px; align-items:center"><span class="badge ${e.status||'Baru'}">${e.status||'Baru'}</span>${e.hydro==='Ya'?'<span class="badge hydro">Hydro</span>':''}<span class="stars" style="font-size:16px">${stars(e.rating)}</span></div>
+    <div class="seg status" id="qstatus" style="margin:10px 0">${['Shortlist','Mungkin','Reject'].map(s=>`<button data-v="${s}" class="${e.status===s?'on':''}">${s}</button>`).join('')}</div>
+    <div class="card"><dl class="kv">${kvRows(e).map(([k,v])=>`<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl></div>
+    ${e.notes?`<h2 class="sec">Nota</h2><div class="card" style="white-space:pre-wrap">${esc(e.notes)}</div>`:''}
+    ${e.cardPhoto?`<h2 class="sec">Kad nama</h2><img class="detail-hero" style="aspect-ratio:auto" data-pid="${e.cardPhoto}" onclick="lightbox('${e.cardPhoto}')" alt="">`:''}
+    ${e.wechat?`<button class="btn block" style="margin-top:12px" onclick="copyTxt('${esc(e.wechat)}')">Salin WeChat ID</button>`:''}`;
+  shell('Supplier',body,{tab:'list',left:`<button class="iconbtn" onclick="go('#/')">‹ Senarai</button>`,right:`<button class="iconbtn" onclick="go('#/edit/${e.id}')">Edit</button>`});
+  $('#qstatus').addEventListener('click',async ev=>{const b=ev.target.closest('button'); if(!b) return; e.status=e.status===b.dataset.v?'Baru':b.dataset.v; e.updatedAt=Date.now(); await idb.put('entries',e); renderDetail(id);});
+  hydrateImgs($('#app'));
+}
+async function lightbox(pid){ const u=await photoURL(pid); const d=document.createElement('div'); d.className='lightbox'; d.innerHTML=`<img src="${u}" alt="">`; d.onclick=()=>d.remove(); document.body.appendChild(d); }
+async function copyTxt(t){ try{ await navigator.clipboard.writeText(t); toast('Disalin: '+t);}catch(_){ prompt('Salin:',t);} }
+
+/* ================= Review Malam ================= */
+async function renderReviewPick(){
+  await reload(); const ds=days();
+  const def=ds.includes(todayStr())?todayStr():ds[ds.length-1];
+  const body=!entries.length?`<div class="empty"><div class="big">◐</div><p>Belum ada supplier untuk direview.</p></div>`:`
+    <p class="sub" style="margin-top:0">Mod slide untuk meeting malam. Tunjuk satu-satu kat Ilyas & Adieb, tekan <b>Shortlist / Mungkin / Reject</b>.</p>
+    ${ds.slice().reverse().map(d=>{const n=entries.filter(e=>e.day===d); const un=n.filter(e=>!e.status||e.status==='Baru').length;
+      return `<button class="card btn block" style="text-align:left; display:flex; justify-content:space-between; align-items:center" onclick="startReview('${d}')">
+        <span><b>${fmtDay(d)}</b>${d===def?' <span class="badge" style="background:var(--blue)">Terkini</span>':''}<br><span class="sub">${n.length} supplier · ${un} belum dinilai</span></span><span style="font-size:22px">›</span></button>`;}).join('')}
+    <button class="btn block" onclick="startReview('all')">Semua hari (${entries.length})</button>
+    <button class="btn block" style="margin-top:8px" onclick="startReview('short')">Shortlist sahaja</button>`;
+  shell('Review Malam',body,{tab:'review'});
+}
+let rv=null;
+async function startReview(day){
+  await reload();
+  let list=day==='all'?entries:day==='short'?entries.filter(e=>e.status==='Shortlist'):entries.filter(e=>e.day===day);
+  list=list.slice().sort((a,b)=>a.createdAt-b.createdAt);
+  if(!list.length){ toast('Tiada entri'); return; }
+  rv={list,i:0,img:0}; drawReview();
+}
+async function drawReview(){
+  let el=$('#rv'); if(!el){ el=document.createElement('div'); el.id='rv'; el.className='review'; document.body.appendChild(el);}
+  const e=rv.list[rv.i]; const imgs=[...(e.photos||[]),...(e.cardPhoto?[e.cardPhoto]:[])];
+  if(rv.img>=imgs.length) rv.img=0;
+  const p=num(e.priceRmb);
+  const fact=(k,v)=>v?`<div class="fact"><b>${k}</b>${esc(v)}</div>`:'';
+  el.innerHTML=`
+    <div class="rtop"><span class="count">${rv.i+1} / ${rv.list.length}</span><button class="iconbtn" style="color:#fff" onclick="closeReview()">Tutup ✕</button></div>
+    <div class="rbody" id="rbody">
+      ${imgs.length?`<img class="rimg" data-pid="${imgs[rv.img]}" onclick="lightbox('${imgs[rv.img]}')" alt="">`:`<div class="rimg" style="display:flex;align-items:center;justify-content:center;font-size:60px">🧵</div>`}
+      ${imgs.length>1?`<div class="strip">${imgs.map((pid,j)=>`<img data-pid="${pid}" class="${j===rv.img?'on':''}" onclick="rv.img=${j}; drawReview()" alt="">`).join('')}</div>`:''}
+      <h2>${esc(entryTitle(e))}</h2>
+      <div class="loc">${esc(entryLoc(e))}</div>
+      <div class="bigprice">${p!=null?`${money(p,'RMB')} <span style="font-size:17px;color:#ddd">≈ ${money(rm(p))} / ${UNIT_LABEL[e.priceUnit]||'meter'}</span>`:'<span style="font-size:17px;color:#aaa">Harga belum isi</span>'}</div>
+      <div><span class="stars" style="font-size:18px">${stars(e.rating)}</span> ${e.hydro==='Ya'?'<span class="badge hydro">Hydrochromic</span>':''}</div>
+      <div class="facts">
+        ${fact('Kain',e.fabricType==='Lain-lain'?(e.fabricOther||'Lain-lain'):e.fabricType)}${fact('GSM',e.gsm)}${fact('Komposisi',e.composition)}${fact('Warna',e.colors)}
+        ${fact('MOQ',e.moq?`${e.moq} ${UNIT_LABEL[e.moqUnit]||''}`:'')}${fact('Lead time',e.leadTime)}${fact('Sample',e.sample)}${fact('Swatch',e.swatch)}
+        ${fact('Hydrochromic',e.hydro)}${fact('Jumpa oleh',(e.foundBy||[]).join(', '))}${fact('WeChat',e.wechat)}${fact('Lebar',e.width)}
+      </div>
+      ${e.notes?`<div class="note">${esc(e.notes)}</div>`:''}
+    </div>
+    <div class="nav"><button onclick="rvMove(-1)" ${rv.i===0?'disabled style="opacity:.3"':''}>‹ Sebelum</button><button onclick="rvMove(1)" ${rv.i===rv.list.length-1?'disabled style="opacity:.3"':''}>Seterusnya ›</button></div>
+    <div class="rbtm">
+      <button class="s ${e.status==='Shortlist'?'on':''}" onclick="rvMark('Shortlist')">✓ Shortlist</button>
+      <button class="m ${e.status==='Mungkin'?'on':''}" onclick="rvMark('Mungkin')">? Mungkin</button>
+      <button class="r ${e.status==='Reject'?'on':''}" onclick="rvMark('Reject')">✕ Reject</button>
+    </div>`;
+  hydrateImgs(el);
+  // swipe
+  const b=$('#rbody'); let sx=null,sy=null;
+  b.ontouchstart=ev=>{sx=ev.touches[0].clientX; sy=ev.touches[0].clientY;};
+  b.ontouchend=ev=>{ if(sx==null) return; const dx=ev.changedTouches[0].clientX-sx, dy=ev.changedTouches[0].clientY-sy;
+    if(Math.abs(dx)>70 && Math.abs(dx)>Math.abs(dy)*1.5) rvMove(dx<0?1:-1); sx=null; };
+}
+function rvMove(d){ const n=rv.i+d; if(n<0||n>=rv.list.length) return; rv.i=n; rv.img=0; drawReview(); $('#rbody').scrollTop=0; }
+async function rvMark(s){
+  const e=rv.list[rv.i]; e.status=e.status===s?'Baru':s; e.updatedAt=Date.now(); await idb.put('entries',e);
+  drawReview();
+  if(e.status!=='Baru' && rv.i<rv.list.length-1) setTimeout(()=>rvMove(1),350);
+  else if(e.status!=='Baru') toast('Habis! Semua dah direview ✓');
+}
+function closeReview(){ const el=$('#rv'); if(el) el.remove(); rv=null; route(); }
+
+/* ================= Compare ================= */
+let cmpSel=new Set();
+async function renderCompare(){
+  await reload();
+  cmpSel=new Set([...cmpSel].filter(id=>entries.some(e=>e.id===id)));
+  if(!cmpSel.size) entries.filter(e=>e.status==='Shortlist').slice(0,4).forEach(e=>cmpSel.add(e.id));
+  const body=!entries.length?`<div class="empty"><div class="big">⇆</div><p>Belum ada supplier.</p></div>`:`
+    <div id="cmptable"></div>
+    <h2 class="sec">Pilih supplier untuk banding</h2>
+    <div class="card" style="padding:4px 10px">
+      ${entries.map(e=>`<label class="pick"><input type="checkbox" ${cmpSel.has(e.id)?'checked':''} onchange="cmpToggle('${e.id}',this.checked)">
+        <span style="flex:1;min-width:0"><b>${esc(entryTitle(e))}</b><br><span class="sub">${esc(fabricLine(e))} · ${fmtDayShort(e.day)}</span></span><span class="badge ${e.status||'Baru'}">${e.status||'Baru'}</span></label>`).join('')}
+    </div>`;
+  shell('Banding',body,{tab:'compare'});
+  drawCmp();
+}
+function cmpToggle(id,on){ on?cmpSel.add(id):cmpSel.delete(id); drawCmp(); }
+function drawCmp(){
+  const box=$('#cmptable'); if(!box) return;
+  const list=entries.filter(e=>cmpSel.has(e.id));
+  if(list.length<1){ box.innerHTML=`<p class="sub">Tanda sekurang-kurangnya 2 supplier kat bawah. (Yang Shortlist dipilih auto.)</p>`; return; }
+  const rmVals=list.map(e=>{const p=num(e.priceRmb); return p==null?null:rm(p);}).filter(v=>v!=null);
+  const minRm=rmVals.length>1?Math.min(...rmVals):null;
+  const rate=list.map(e=>e.rating||0); const maxRate=Math.max(...rate);
+  const moqs=list.map(e=>num(e.moq)).filter(v=>v!=null); const minMoq=moqs.length>1?Math.min(...moqs):null;
+  const row=(label,fn,bestFn)=>`<tr><td>${label}</td>${list.map(e=>`<td class="${bestFn&&bestFn(e)?'best':''}">${fn(e)}</td>`).join('')}</tr>`;
+  box.innerHTML=`<div class="cmpwrap"><table class="cmp">
+    <tr><td></td>${list.map(e=>{const c=(e.photos&&e.photos[0])||e.cardPhoto; return `<td>${c?`<img data-pid="${c}" alt="">`:'🧵'}</td>`;}).join('')}</tr>
+    ${row('Kedai',e=>`<b>${esc(entryTitle(e))}</b>`)}
+    ${row('Status',e=>`<span class="badge ${e.status||'Baru'}">${e.status||'Baru'}</span>`)}
+    ${row('Harga RMB',e=>{const p=num(e.priceRmb); return p==null?'-':money(p,'RMB')+' / '+(UNIT_LABEL[e.priceUnit]||'meter');})}
+    ${row('Harga RM',e=>{const p=num(e.priceRmb); return p==null?'-':money(rm(p))+' / '+(UNIT_LABEL[e.priceUnit]||'meter');},e=>{const p=num(e.priceRmb); return minRm!=null&&p!=null&&Math.abs(rm(p)-minRm)<1e-9;})}
+    ${row('Kain',e=>esc(e.fabricType==='Lain-lain'?(e.fabricOther||'Lain-lain'):e.fabricType||'-'))}
+    ${row('GSM',e=>esc(e.gsm||'-'),e=>num(e.gsm)!=null&&Math.abs(num(e.gsm)-160)<=10)}
+    ${row('Komposisi',e=>esc(e.composition||'-'))}
+    ${row('Hydrochromic',e=>esc(e.hydro||'-'),e=>e.hydro==='Ya')}
+    ${row('MOQ',e=>e.moq?esc(e.moq+' '+(UNIT_LABEL[e.moqUnit]||'')):'-',e=>minMoq!=null&&num(e.moq)===minMoq)}
+    ${row('Lead time',e=>esc(e.leadTime||'-'))}
+    ${row('Sample',e=>esc(e.sample||'-'))}
+    ${row('Swatch',e=>esc(e.swatch||'-'))}
+    ${row('Warna',e=>esc(e.colors||'-'))}
+    ${row('Rating',e=>`<span class="stars">${stars(e.rating)||'-'}</span>`,e=>maxRate>0&&e.rating===maxRate)}
+    ${row('Lokasi',e=>esc(entryLoc(e)||'-'))}
+    ${row('Tarikh',e=>fmtDayShort(e.day))}
+  </table></div>
+  <p class="hint">Hijau = terbaik dalam baris tu (harga RM paling murah, MOQ paling rendah, GSM dekat 160, rating tertinggi, ada hydrochromic). Leret tepi untuk tengok lebih.</p>`;
+  hydrateImgs(box);
+}
+
+/* ================= More: export / backup / settings ================= */
+async function renderMore(){
+  await reload();
+  let usage='';
+  try{ const est=await navigator.storage.estimate(); usage=`${(est.usage/1048576).toFixed(1)} MB digunakan`; }catch(_){}
+  let persisted=null; try{ persisted=await navigator.storage.persisted(); }catch(_){}
+  const standalone=window.matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+  const last=settings.lastBackup?new Date(settings.lastBackup).toLocaleString('ms-MY'):'Belum pernah';
+  const body=`
+    ${!standalone?`<div class="warn">📲 App ni belum di-install. Dalam Safari tekan butang <b>Share</b> (kotak anak panah) → <b>Add to Home Screen</b>. Wajib supaya boleh guna offline kat China & data tak hilang.</div>`:''}
+    <h2 class="sec" style="margin-top:0">Backup (buat setiap malam)</h2>
+    <div class="card">
+      <p style="margin:0 0 8px">Simpan SEMUA data + gambar dalam satu fail. Simpan ke <b>Files</b> atau AirDrop ke phone Ilyas/Adieb.</p>
+      <p class="sub" style="margin:0 0 10px">Backup terakhir: <b>${last}</b> · ${entries.length} supplier · ${usage}</p>
+      <button class="btn accent block" onclick="doBackup()">⬇ Backup penuh (dengan gambar)</button>
+      <button class="btn block" style="margin-top:8px" onclick="$('#restorepick').click()">⬆ Restore dari fail backup</button>
+    </div>
+    <h2 class="sec">Export untuk partner</h2>
+    <div class="card">
+      <button class="btn block" onclick="doCSV()">📊 Excel (CSV)</button>
+      <p class="hint">Boleh buka dalam Excel / Numbers / Google Sheets.</p>
+      <button class="btn block" style="margin-top:10px" onclick="doPrint()">📄 Laporan PDF (dengan gambar)</button>
+      <p class="hint">Lepas tekan, pilih <b>Print</b> → cubit (zoom out) preview → Share → <b>Save to Files</b>. Jadi PDF.</p>
+    </div>
+    <h2 class="sec">Tetapan</h2>
+    <div class="card">
+      <label class="f"><span>Kadar tukaran: ¥1 = RM?</span><input id="rate" inputmode="decimal" value="${settings.rate}"></label>
+      <p class="hint" style="margin-top:-4px">Semak kadar sebenar sebelum pergi / kat money changer. Semua harga RM dikira semula ikut kadar ni.</p>
+      <label class="f" style="margin-top:10px"><span>Nama aku (auto tanda "Siapa jumpa")</span><select id="me">${PEOPLE.map(p=>`<option ${settings.me===p?'selected':''}>${p}</option>`).join('')}</select></label>
+      <button class="btn primary block" onclick="saveSet()">Simpan tetapan</button>
+    </div>
+    <h2 class="sec">Storan</h2>
+    <div class="card sub">
+      ${usage||'—'} · Storan kekal: <b>${persisted?'Ya ✓':'Belum'}</b>${persisted?'':` <button class="btn small" onclick="askPersist()">Minta kekal</button>`}
+      <p style="margin:8px 0 0">Data disimpan dalam phone ni sahaja (tiada internet diperlukan). Jangan padam app dari Home Screen atau "Clear History & Website Data" dalam Safari, nanti data hilang. Sebab tu backup setiap malam.</p>
+    </div>
+    <h2 class="sec">Zon bahaya</h2>
+    <button class="btn danger block" onclick="wipeAll()">Padam semua data</button>
+    <p class="hint" style="text-align:center; margin-top:16px">OFFNORM Supplier Log v1.0 · offline</p>`;
+  shell('Backup & Export',body,{tab:'more'});
+}
+async function saveSet(){
+  const r=num($('#rate').value); if(r==null||r<=0){ toast('Kadar tak sah'); return; }
+  settings.rate=r; settings.me=$('#me').value; await saveSettings(); toast('Tetapan disimpan ✓');
+}
+async function askPersist(){ try{ const ok=await navigator.storage.persist(); toast(ok?'Storan kekal ✓':'iPhone tak bagi. Install ke Home Screen & backup selalu.'); }catch(_){ toast('Tak disokong'); } renderMore(); }
+const blob2b64=b=>new Promise(res=>{const r=new FileReader(); r.onload=()=>res(r.result); r.readAsDataURL(b);});
+function stamp(){ const d=new Date(); return d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0')+'-'+String(d.getHours()).padStart(2,'0')+String(d.getMinutes()).padStart(2,'0'); }
+async function shareOrDownload(blob,name){
+  const file=new File([blob],name,{type:blob.type});
+  if(navigator.canShare && navigator.canShare({files:[file]})){
+    try{ await navigator.share({files:[file],title:name}); return true; }
+    catch(err){ if(err&&err.name==='AbortError') return false; }
+  }
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),60000); return true;
+}
+async function doBackup(){
+  toast('Sediakan backup…',1500);
+  const es=await idb.all('entries'); const ps=await idb.all('photos');
+  const photos={}; for(const p of ps) photos[p.id]=await blob2b64(p.blob);
+  const data={app:'offnorm-supplier-log',version:1,exportedAt:new Date().toISOString(),settings,entries:es,photos};
+  const blob=new Blob([JSON.stringify(data)],{type:'application/json'});
+  const ok=await shareOrDownload(blob,`OFFNORM-supplier-backup-${stamp()}.json`);
+  if(ok){ settings.lastBackup=Date.now(); await saveSettings(); renderMore(); }
+}
+$('#restorepick').addEventListener('change',async ev=>{
+  const f=ev.target.files[0]; if(!f) return;
+  try{
+    const data=JSON.parse(await f.text());
+    if(data.app!=='offnorm-supplier-log') throw new Error('bukan fail backup Supplier Log');
+    const mode=confirm(`Fail ada ${data.entries.length} supplier.\n\nOK = GABUNG dengan data sedia ada\nCancel = batal`);
+    if(!mode) return;
+    for(const [id,durl] of Object.entries(data.photos||{})){ const b=await (await fetch(durl)).blob(); await idb.put('photos',{id,blob:b,created:Date.now()}); }
+    const cur=new Map((await idb.all('entries')).map(e=>[e.id,e]));
+    let n=0; for(const e of data.entries){ const c=cur.get(e.id); if(!c || (e.updatedAt||e.createdAt)>=(c.updatedAt||c.createdAt)){ await idb.put('entries',e); n++; } }
+    toast(`Restore siap ✓ (${n} entri dikemas kini)`,3000); go('#/');
+  }catch(err){ alert('Restore gagal: '+err.message); }
+  ev.target.value='';
+});
+function csvCell(v){ v=String(v??''); return /[",\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v; }
+async function doCSV(){
+  await reload();
+  const head=['Tarikh','Status','Rating','Nama kedai','Bangunan','Tingkat','Lot','Nama orang','WeChat','Telefon','Jenis kain','Komposisi','GSM','Lebar','Warna','Hydrochromic','Harga RMB','Per','Harga RM (anggaran)','Kadar ¥1=RM','MOQ','Unit MOQ','Lead time','Sample','Swatch','Jumpa oleh','Bil gambar','Nota'];
+  const rows=entries.slice().sort((a,b)=>a.createdAt-b.createdAt).map(e=>{const p=num(e.priceRmb); return [e.day,e.status||'Baru',e.rating||'',e.shopName,e.building,e.floor,e.lot,e.contactName,e.wechat,e.phone,
+    e.fabricType==='Lain-lain'?(e.fabricOther||'Lain-lain'):e.fabricType,e.composition,e.gsm,e.width,e.colors,e.hydro,p??'',UNIT_LABEL[e.priceUnit]||'',p!=null?rm(p).toFixed(2):'',settings.rate,e.moq,UNIT_LABEL[e.moqUnit]||'',e.leadTime,e.sample,e.swatch,(e.foundBy||[]).join(' / '),(e.photos||[]).length,e.notes];});
+  const csv='﻿'+[head,...rows].map(r=>r.map(csvCell).join(',')).join('\r\n');
+  await shareOrDownload(new Blob([csv],{type:'text/csv'}),`OFFNORM-supplier-${stamp()}.csv`);
+}
+async function doPrint(){
+  await reload();
+  const list=entries.slice().sort((a,b)=>a.createdAt-b.createdAt);
+  const pr=$('#print');
+  pr.innerHTML=`<h1>OFFNORM · Supplier Log Guangzhou</h1><div>${list.length} supplier · dijana ${new Date().toLocaleString('ms-MY')} · kadar ¥1 = RM${settings.rate}</div>`+
+    list.map(e=>`<div class="p-entry"><div class="p-imgs">${[...(e.photos||[]).slice(0,4),...(e.cardPhoto?[e.cardPhoto]:[])].map(p=>`<img data-pid="${p}">`).join('')}</div>
+      <div><h3>${esc(entryTitle(e))} — ${e.status||'Baru'} ${stars(e.rating)}</h3><table>${kvRows(e).map(([k,v])=>`<tr><td>${k}</td><td>${esc(v)}</td></tr>`).join('')}${e.notes?`<tr><td>Nota</td><td>${esc(e.notes)}</td></tr>`:''}</table></div></div>`).join('');
+  const imgs=[...pr.querySelectorAll('img[data-pid]')];
+  await hydrateImgs(pr);
+  await Promise.all(imgs.map(i=>i.complete?0:new Promise(r=>{i.onload=i.onerror=r;})));
+  setTimeout(()=>window.print(),100);
+}
+async function wipeAll(){
+  if(!confirm('Padam SEMUA supplier & gambar? Pastikan dah backup.')) return;
+  if(!confirm('Betul ni? Tak boleh undo.')) return;
+  await idb.clear('entries'); await idb.clear('photos'); urlCache.clear(); toast('Semua data dipadam'); go('#/');
+}
+
+/* ================= Boot ================= */
+(async()=>{
+  await loadSettings();
+  try{ if(navigator.storage&&navigator.storage.persist) navigator.storage.persist(); }catch(_){}
+  route();
+  if('serviceWorker' in navigator){ navigator.serviceWorker.register('sw.js').catch(e=>console.warn('SW',e)); }
+})();
+</script>
+</body>
+</html>
