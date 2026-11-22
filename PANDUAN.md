@@ -40,7 +40,7 @@ Tips: Default kain dah set **Organic cotton, 160 gsm**. Tukar kalau lain.
 ### Baru dalam versi 1.1
 - **Gambar kedai:** dalam bahagian Kedai, tekan **🏪 Gambar kedai**. Snap depan kedai, signboard, no. lot. Senang cari balik esok.
 - **Texture kain:** pilih satu atau lebih (Licin, Ribbed, Waffle, Mesh, Pique, Terry, Slub, Brushed, Crinkle) + nota texture. Tak wajib.
-- **Favourite ♥:** kedai yang ada kain rating ★4 atau ★5 masuk tab **Favourite** auto. Boleh tekan ♡/♥ dalam page kedai untuk tambah atau buang manual. Tab Favourite susun ikut bangunan & tingkat, ada butang WeChat & Call, sesuai untuk plan pergi semula dan deal hari seterusnya.
+- **Favourite ♥ (ikut kain):** setiap kain rating ★4 atau ★5 masuk tab **Favourite** auto. Satu kad = satu kain, dengan nama & lokasi kedai dia (kain lain dalam kedai sama tak ikut masuk). Tekan ♡/♥ dalam page kain atau borang kain untuk tambah/buang manual. Tab Favourite susun ikut bangunan & tingkat, ada butang WeChat & Call, sesuai untuk plan pergi semula dan deal hari seterusnya.
 
 ---
 

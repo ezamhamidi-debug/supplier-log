@@ -141,6 +141,10 @@ table.cmp td.best{background:rgba(31,157,85,.14); font-weight:800}
 .favmark{color:#e0457b; font-size:16px; font-weight:800}
 .favcard .entry{cursor:pointer}
 .favloc{font-weight:800; font-size:15px; margin:2px 0 3px}
+.favshop{display:flex; gap:10px; align-items:center; margin-top:10px; padding:8px; background:var(--bg); border-radius:10px; cursor:pointer}
+.favshop img{width:44px; height:44px; border-radius:8px; object-fit:cover; flex:none}
+.favshop .ic{font-size:26px; width:44px; text-align:center}
+.favshop .favloc{margin:0}
 .favact{display:flex; gap:8px; margin-top:10px; flex-wrap:wrap}
 .favact .btn{flex:1; text-align:center}
 .favtoggle{margin:4px 0 2px}
@@ -300,7 +304,9 @@ function entryTitle(s){ return s.shopName||'(Tiada nama kedai)'; }
 function entryLoc(s){ return [s.building,s.floor&&('Tkt '+s.floor),s.lot&&('Lot '+s.lot)].filter(Boolean).join(' · '); }
 function maxRating(s){ return Math.max(0,...(s.fabrics||[]).map(f=>f.rating||0)); }
 /* Favourite kedai: auto bila mana-mana kain rating 4-5, kecuali dibuang manual; atau ditanda manual */
-function isFav(s){ return s.fav===true || (s.fav!==false && maxRating(s)>=4); }
+function isFavF(f){ return f.fav===true || (f.fav!==false && (f.rating||0)>=4); }
+/* Kedai ditanda ♥ kalau ada sekurang-kurangnya satu kain favourite */
+function isFav(s){ return (s.fabrics||[]).some(isFavF); }
 function shopCover(s){ return (s.shopPhotos||[])[0] || ((s.fabrics||[]).find(f=>(f.photos||[]).length)||{photos:[]}).photos[0] || s.cardPhoto; }
 function priceRange(s){
   const ps=(s.fabrics||[]).map(f=>num(f.priceRmb)).filter(v=>v!=null);
@@ -316,7 +322,9 @@ let entries=[];
 let listFilter={day:'all', status:'all', q:''};
 async function reload(){
   const raw=await idb.all('entries'); let mig=0;
-  for(const r of raw){ const {changed}=migrate(r); if(changed){ await idb.put('entries',r); mig++; } }
+  for(const r of raw){ let {changed}=migrate(r);
+    if(r.fav!==undefined){ if(r.fabrics.length===1 && r.fabrics[0].fav===undefined) r.fabrics[0].fav=r.fav; delete r.fav; changed=true; }
+    if(changed){ await idb.put('entries',r); mig++; } }
   if(mig) console.log('migrated',mig);
   entries=raw.sort((a,b)=>b.createdAt-a.createdAt);
 }
@@ -433,7 +441,7 @@ function fabricCard(s,f){
       ${textureLine(f)?`<div class="sub">Texture: ${esc(textureLine(f))}</div>`:''}
       <div class="price">${priceTxt(f)||'<span class="sub">Harga belum isi</span>'}</div>
       <div style="margin-top:5px; display:flex; gap:6px; align-items:center; flex-wrap:wrap">
-        <span class="badge ${f.status||'Baru'}">${f.status||'Baru'}</span>${f.hydro==='Ya'?'<span class="badge hydro">Hydro</span>':''}<span class="stars">${stars(f.rating)}</span>
+        <span class="badge ${f.status||'Baru'}">${f.status||'Baru'}</span>${f.hydro==='Ya'?'<span class="badge hydro">Hydro</span>':''}<span class="stars">${stars(f.rating)}</span>${isFavF(f)?'<span class="favmark">♥</span>':''}
       </div>
     </div></div>`;
 }
@@ -445,7 +453,7 @@ async function renderShop(id){
     ${(s.shopPhotos||[]).length>1?`<div class="photos" style="margin-top:8px">${s.shopPhotos.slice(1).map(p=>`<div class="ph" onclick="lightbox('${p}')"><img data-pid="${p}" alt=""></div>`).join('')}</div>`:''}
     <h2 style="margin:14px 0 2px; font-size:22px">${esc(entryTitle(s))}</h2>
     <div class="sub">${esc(entryLoc(s))}</div>
-    <button class="btn block favtoggle ${isFav(s)?'on':''}" style="margin-top:10px" onclick="toggleFav('${s.id}')">${isFav(s)?'♥ Kedai Favourite (tekan untuk buang)':'♡ Tambah kedai ke Favourite'}</button>
+    
     <h2 class="sec">📁 Kain dalam kedai ni (${fabs.length})</h2>
     ${fabs.length?fabs.map(f=>fabricCard(s,f)).join(''):`<div class="card sub" style="text-align:center">Belum ada kain. Tekan butang bawah untuk tambah.</div>`}
     <button class="btn accent block" onclick="go('#/f/${s.id}/new')">＋ Tambah kain dalam kedai ni</button>
@@ -460,10 +468,9 @@ async function renderShop(id){
   shell('Kedai',body,{tab:'list',left:back('#/','Kedai'),right:`<button class="iconbtn" onclick="go('#/s/${s.id}/edit')">Edit kedai</button>`});
   hydrateImgs($('#app'));
 }
-async function toggleFav(id){
-  const s=getShop(id)||await idb.get('entries',id); if(!s) return;
-  s.fav=!isFav(s); s.updatedAt=Date.now(); await idb.put('entries',s);
-  toast(s.fav?'♥ Masuk Favourite':'Dibuang dari Favourite');
+async function toggleFavF(sid,fid){
+  let on=false; await setFabric(sid,fid,f=>{ f.fav=!isFavF(f); on=f.fav; });
+  toast(on?'♥ Kain masuk Favourite':'Kain dibuang dari Favourite');
   await reload(); route();
 }
 
@@ -563,6 +570,7 @@ async function renderFabric(sid,fid){
     <div class="sub" style="margin-top:14px">📁 ${esc(entryTitle(s))} · kain ${i+1} dari ${s.fabrics.length}</div>
     <h2 style="margin:2px 0 2px; font-size:22px">${esc(fabName(f))}</h2>
     <div style="margin:8px 0; display:flex; gap:6px; align-items:center"><span class="badge ${f.status||'Baru'}">${f.status||'Baru'}</span>${f.hydro==='Ya'?'<span class="badge hydro">Hydro</span>':''}<span class="stars" style="font-size:16px">${stars(f.rating)}</span></div>
+    <button class="btn block favtoggle ${isFavF(f)?'on':''}" onclick="toggleFavF('${s.id}','${f.id}')">${isFavF(f)?'♥ Kain Favourite (tekan untuk buang)':'♡ Tambah kain ke Favourite'}</button>
     <div class="seg status" id="qstatus" style="margin:10px 0">${['Shortlist','Mungkin','Reject'].map(x=>`<button data-v="${x}" class="${f.status===x?'on':''}">${x}</button>`).join('')}</div>
     <div class="card"><dl class="kv">${fabricRows(f).map(([k,v])=>`<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl></div>
     ${f.notes?`<h2 class="sec">Nota kain</h2><div class="card" style="white-space:pre-wrap">${esc(f.notes)}</div>`:''}
@@ -620,7 +628,7 @@ async function renderFabricForm(sid,fid){
     </fieldset>
     <fieldset><legend>Penilaian kain</legend>
       <label class="f"><span>Rating</span><div class="ratepick" id="ratepick">${[1,2,3,4,5].map(n=>`<button type="button" data-n="${n}" class="${d.rating>=n?'on':''}">★</button>`).join('')}</div></label>
-      <p class="hint" style="margin-top:-6px">Kain ★4-5 buat kedai ni masuk Favourite auto.</p>
+      <label class="f"><span>Favourite</span><div class="seg"><button type="button" id="favbtn"></button></div><p class="hint">Kain ★4-5 masuk Favourite auto. Tekan untuk ubah.</p></label>
       <label class="f"><span>Status</span>${segH(d,'status',['Baru','Shortlist','Mungkin','Reject'],'status')}</label>
       <label class="f"><span>Nota kain</span><textarea data-key="notes" placeholder="Rasa kain, boleh nego, perlu follow up, dll.">${esc(d.notes||'')}</textarea></label>
     </fieldset>
@@ -631,11 +639,13 @@ async function renderFabricForm(sid,fid){
   shell(fid?'Edit kain':'Kain baru',body,{tab:'list'});
   bindForm(d,$('#ff'),['fabricType','status']);
   $('#ratepick').addEventListener('click',ev=>{const b=ev.target.closest('button'); if(!b) return; const n=+b.dataset.n; d.rating=d.rating===n?0:n;
-    $('#ratepick').querySelectorAll('button').forEach(x=>x.classList.toggle('on',d.rating>=+x.dataset.n)); });
+    $('#ratepick').querySelectorAll('button').forEach(x=>x.classList.toggle('on',d.rating>=+x.dataset.n)); updFavBtn(); });
+  $('#favbtn').addEventListener('click',()=>{ d.fav=!isFavF(d); updFavBtn(); }); updFavBtn();
   $('#texpick').addEventListener('click',ev=>{const b=ev.target.closest('button'); if(!b) return; const t=b.dataset.v;
     d.textures=d.textures.includes(t)?d.textures.filter(x=>x!==t):[...d.textures,t]; b.classList.toggle('on',d.textures.includes(t)); });
   updRm(); drawFabGrid();
 }
+function updFavBtn(){ const b=$('#favbtn'); if(!b||!fdraft) return; const on=isFavF(fdraft); b.textContent=on?'♥ Favourite':'♡ Bukan favourite'; b.classList.toggle('on',on); }
 function updRm(){ const el=$('#rmhint'); if(!el||!fdraft) return; const p=num(fdraft.priceRmb);
   el.textContent=p!=null?`≈ ${money(rm(p))} / ${UNIT_LABEL[fdraft.priceUnit]||'meter'}  (kadar ¥1 = RM${settings.rate})`:''; }
 function drawFabGrid(){ const g=$('#phgrid'); if(g&&fdraft) photoGrid(g,fdraft.photos,'addPh','rmPhoto','📷','Gambar kain'); }
@@ -669,37 +679,41 @@ async function cleanupPhotos(){
 async function lightbox(pid){ const u=await photoURL(pid); const d=document.createElement('div'); d.className='lightbox'; d.innerHTML=`<img src="${u}" alt="">`; d.onclick=()=>d.remove(); document.body.appendChild(d); }
 async function copyTxt(t){ try{ await navigator.clipboard.writeText(t); toast('Disalin: '+t);}catch(_){ prompt('Salin:',t);} }
 
-/* ================= Favourite (kedai) ================= */
+/* ================= Favourite (setiap kain) ================= */
 async function renderFav(){
   await reload();
-  const favs=entries.filter(isFav);
+  const favs=entries.flatMap(s=>(s.fabrics||[]).filter(isFavF).map(f=>({s,f})));
   const groups={};
-  favs.forEach(e=>{ const k=e.building||'(Bangunan belum isi)'; (groups[k]=groups[k]||[]).push(e); });
+  favs.forEach(x=>{ const k=x.s.building||'(Bangunan belum isi)'; (groups[k]=groups[k]||[]).push(x); });
   const keys=Object.keys(groups).sort();
-  const card=s=>{
-    const cover=shopCover(s);
-    const best=(s.fabrics||[]).filter(f=>(f.rating||0)>=4||f.status==='Shortlist');
+  const card=({s,f})=>{
+    const cover=(f.photos||[])[0]||shopCover(s);
+    const shopPic=(s.shopPhotos||[])[0];
     return `<div class="card favcard">
-      <div class="entry" onclick="go('#/s/${s.id}')">
-        ${cover?`<img class="thumb" data-pid="${cover}" alt="">`:`<div class="thumb">🏪</div>`}
+      <div class="entry" onclick="go('#/f/${s.id}/${f.id}')">
+        ${cover?`<img class="thumb" data-pid="${cover}" alt="">`:`<div class="thumb">🧵</div>`}
         <div class="info">
-          <h3>${esc(entryTitle(s))}</h3>
-          <div class="favloc">📍 ${esc([s.floor&&('Tkt '+s.floor),s.lot&&('Lot '+s.lot)].filter(Boolean).join(' · ')||'Lokasi belum isi')}</div>
-          <div class="sub">📁 ${(s.fabrics||[]).length} kain${best.length?' · terbaik: '+esc(best.map(fabName).join(', ')):''}</div>
-          ${priceRange(s)?`<div class="price">${priceRange(s)}</div>`:''}
-          <div style="margin-top:4px"><span class="stars">${stars(maxRating(s))}</span></div>
+          <h3>${esc(fabName(f))}</h3>
+          <div class="sub">${esc(fabricLine(f))||'—'}${textureLine(f)?' · '+esc(textureLine(f)):''}</div>
+          <div class="price">${priceTxt(f)||'<span class="sub">Harga belum isi</span>'}</div>
+          <div style="margin-top:4px"><span class="stars">${stars(f.rating)}</span> <span class="badge ${f.status||'Baru'}">${f.status||'Baru'}</span>${f.hydro==='Ya'?' <span class="badge hydro">Hydro</span>':''}</div>
         </div>
+      </div>
+      <div class="favshop" onclick="go('#/s/${s.id}')">
+        ${shopPic?`<img data-pid="${shopPic}" alt="">`:'<span class="ic">🏪</span>'}
+        <div><b>${esc(entryTitle(s))}</b><div class="favloc">📍 ${esc([s.floor&&('Tkt '+s.floor),s.lot&&('Lot '+s.lot)].filter(Boolean).join(' · ')||'Lokasi belum isi')}</div></div>
       </div>
       <div class="favact">
         ${s.wechat?`<button class="btn small" onclick="copyTxt('${esc(s.wechat)}')">WeChat</button>`:''}
         ${s.phone?`<a class="btn small" href="tel:${esc(s.phone.replace(/\s/g,''))}" style="text-decoration:none">Call</a>`:''}
-        <button class="btn small" onclick="toggleFav('${s.id}')">Buang ♥</button>
+        <button class="btn small" onclick="toggleFavF('${s.id}','${f.id}')">Buang ♥</button>
       </div>
     </div>`;
   };
-  const body=!favs.length?`<div class="empty"><div class="big">♥</div><p><b>Belum ada Favourite.</b></p><p>Kedai yang ada kain rating ★4 atau ★5 masuk sini auto. Boleh juga tekan ♡ dalam page kedai.</p></div>`:`
-    <p class="sub" style="margin-top:0">${favs.length} kedai untuk pergi semula & deal. Disusun ikut bangunan & tingkat supaya senang plan laluan.</p>
-    ${keys.map(k=>`<h2 class="sec">🏢 ${esc(k)} (${groups[k].length})</h2>${groups[k].sort((a,b)=>String(a.floor||'').localeCompare(String(b.floor||''),undefined,{numeric:true})||String(a.lot||'').localeCompare(String(b.lot||''),undefined,{numeric:true})).map(card).join('')}`).join('')}`;
+  const sortKey=(a,b)=>String(a.s.floor||'').localeCompare(String(b.s.floor||''),undefined,{numeric:true})||String(a.s.lot||'').localeCompare(String(b.s.lot||''),undefined,{numeric:true});
+  const body=!favs.length?`<div class="empty"><div class="big">♥</div><p><b>Belum ada kain Favourite.</b></p><p>Kain rating ★4 atau ★5 masuk sini auto. Boleh juga tekan ♡ dalam page kain.</p></div>`:`
+    <p class="sub" style="margin-top:0">${favs.length} kain pilihan. Satu kad = satu kain, dengan kedai dia. Disusun ikut bangunan & tingkat supaya senang pergi semula & deal.</p>
+    ${keys.map(k=>`<h2 class="sec">🏢 ${esc(k)} (${groups[k].length})</h2>${groups[k].sort(sortKey).map(card).join('')}`).join('')}`;
   shell('♥ Favourite',body,{tab:'fav'});
   hydrateImgs($('#app'));
 }
@@ -739,7 +753,7 @@ async function drawReview(){
     <div class="rbody" id="rbody">
       ${imgs.length?`<img class="rimg" data-pid="${imgs[rv.img]}" onclick="lightbox('${imgs[rv.img]}')" alt="">`:`<div class="rimg" style="display:flex;align-items:center;justify-content:center;font-size:60px">🧵</div>`}
       ${imgs.length>1?`<div class="strip">${imgs.map((pid,j)=>`<img data-pid="${pid}" class="${j===rv.img?'on':''}" onclick="rv.img=${j}; drawReview()" alt="">`).join('')}</div>`:''}
-      <div class="loc" style="margin-top:12px">📁 ${esc(entryTitle(s))} · kain ${it.i+1}/${it.n} ${isFav(s)?'· <span style="color:#ff6fa3">♥</span>':''}</div>
+      <div class="loc" style="margin-top:12px">📁 ${esc(entryTitle(s))} · kain ${it.i+1}/${it.n} ${isFavF(f)?'· <span style="color:#ff6fa3">♥ Favourite</span>':''}</div>
       <h2 style="margin-top:2px">${esc(fabName(f))}</h2>
       <div class="loc">${esc(entryLoc(s))}</div>
       <div class="bigprice">${p!=null?`${money(p,'RMB')} <span style="font-size:17px;color:#ddd">≈ ${money(rm(p))} / ${UNIT_LABEL[f.priceUnit]||'meter'}</span>`:'<span style="font-size:17px;color:#aaa">Harga belum isi</span>'}</div>
@@ -865,7 +879,7 @@ async function renderMore(){
     </div>
     <h2 class="sec">Zon bahaya</h2>
     <button class="btn danger block" onclick="wipeAll()">Padam semua data</button>
-    <p class="hint" style="text-align:center; margin-top:16px">OFFNORM Supplier Log v2.0 · offline</p>`;
+    <p class="hint" style="text-align:center; margin-top:16px">OFFNORM Supplier Log v2.1 · offline</p>`;
   shell('Backup & Export',body,{tab:'more'});
 }
 async function saveSet(){
@@ -910,14 +924,14 @@ $('#restorepick').addEventListener('change',async ev=>{
 function csvCell(v){ v=String(v??''); return /[",\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v; }
 async function doCSV(){
   await reload();
-  const head=['Tarikh','Nama kedai','Bangunan','Tingkat','Lot','Nama orang','WeChat','Telefon','Favourite','Jumpa oleh','Nota kedai','Bil gambar kedai',
+  const head=['Tarikh','Nama kedai','Bangunan','Tingkat','Lot','Nama orang','WeChat','Telefon','Kain Favourite','Jumpa oleh','Nota kedai','Bil gambar kedai',
     'Kain','Status','Rating','Jenis kain','Komposisi','GSM','Lebar','Warna','Texture','Hydrochromic','Harga RMB','Per','Harga RM (anggaran)','Kadar ¥1=RM','MOQ','Unit MOQ','Lead time','Sample','Swatch','Bil gambar kain','Nota kain'];
   const rows=[];
   entries.slice().sort((a,b)=>a.createdAt-b.createdAt).forEach(s=>{
-    const sc=[s.day,s.shopName,s.building,s.floor,s.lot,s.contactName,s.wechat,s.phone,isFav(s)?'Ya':'',(s.foundBy||[]).join(' / '),s.notes,(s.shopPhotos||[]).length];
+    const sc=[s.day,s.shopName,s.building,s.floor,s.lot,s.contactName,s.wechat,s.phone,'',(s.foundBy||[]).join(' / '),s.notes,(s.shopPhotos||[]).length];
     const fabs=s.fabrics||[];
     if(!fabs.length) rows.push([...sc]);
-    fabs.forEach(f=>{const p=num(f.priceRmb); rows.push([...sc,fabName(f),f.status||'Baru',f.rating||'',fabType(f),f.composition,f.gsm,f.width,f.colors,textureLine(f),f.hydro,
+    fabs.forEach(f=>{const p=num(f.priceRmb); const r=[...sc]; r[8]=isFavF(f)?'Ya':''; rows.push([...r,fabName(f),f.status||'Baru',f.rating||'',fabType(f),f.composition,f.gsm,f.width,f.colors,textureLine(f),f.hydro,
       p??'',UNIT_LABEL[f.priceUnit]||'',p!=null?rm(p).toFixed(2):'',settings.rate,f.moq,UNIT_LABEL[f.moqUnit]||'',f.leadTime,f.sample,f.swatch,(f.photos||[]).length,f.notes]);});
   });
   const csv='﻿'+[head,...rows].map(r=>r.map(csvCell).join(',')).join('\r\n');
@@ -931,9 +945,9 @@ async function doPrint(){
   const tbl=rows=>`<table>${rows.map(([k,v])=>`<tr><td>${k}</td><td>${esc(v)}</td></tr>`).join('')}</table>`;
   pr.innerHTML=`<h1>OFFNORM · Supplier Log Guangzhou</h1><div>${list.length} kedai · ${nf} kain · dijana ${new Date().toLocaleString('ms-MY')} · kadar ¥1 = RM${settings.rate}</div>`+
     list.map(s=>`<div class="p-shop"><div class="p-entry"><div class="p-imgs">${[...(s.shopPhotos||[]).slice(0,2),...(s.cardPhoto?[s.cardPhoto]:[])].map(p=>`<img data-pid="${p}">`).join('')}</div>
-      <div><h2 class="p-h2">📁 ${esc(entryTitle(s))}${isFav(s)?' ♥':''}</h2>${tbl([...shopRows(s),...(s.notes?[['Nota',s.notes]]:[])])}</div></div>
+      <div><h2 class="p-h2">📁 ${esc(entryTitle(s))}</h2>${tbl([...shopRows(s),...(s.notes?[['Nota',s.notes]]:[])])}</div></div>
       ${(s.fabrics||[]).map(f=>`<div class="p-entry p-fab"><div class="p-imgs">${(f.photos||[]).slice(0,4).map(p=>`<img data-pid="${p}">`).join('')}</div>
-        <div><h3>${esc(fabName(f))} — ${f.status||'Baru'} ${stars(f.rating)}</h3>${tbl([...fabricRows(f),...(f.notes?[['Nota',f.notes]]:[])])}</div></div>`).join('')}</div>`).join('');
+        <div><h3>${esc(fabName(f))} — ${f.status||'Baru'} ${stars(f.rating)}${isFavF(f)?' ♥':''}</h3>${tbl([...fabricRows(f),...(f.notes?[['Nota',f.notes]]:[])])}</div></div>`).join('')}</div>`).join('');
   const imgs=[...pr.querySelectorAll('img[data-pid]')];
   await hydrateImgs(pr);
   await Promise.all(imgs.map(i=>i.complete?0:new Promise(r=>{i.onload=i.onerror=r;})));
