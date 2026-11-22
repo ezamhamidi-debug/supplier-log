@@ -138,6 +138,15 @@ table.cmp td.best{background:rgba(31,157,85,.14); font-weight:800}
 @media (prefers-color-scheme: dark){ .warn{background:#3a3000; color:#ffe38a; border-color:#6b5700} }
 .lightbox{position:fixed; inset:0; z-index:80; background:rgba(0,0,0,.94); display:flex; align-items:center; justify-content:center}
 .lightbox img{max-width:100%; max-height:100%}
+.favmark{color:#e0457b; font-size:16px; font-weight:800}
+.favcard .entry{cursor:pointer}
+.favloc{font-weight:800; font-size:15px; margin:2px 0 3px}
+.favact{display:flex; gap:8px; margin-top:10px; flex-wrap:wrap}
+.favact .btn{flex:1; text-align:center}
+.favtoggle{margin:4px 0 2px}
+.favtoggle.on{background:#e0457b; color:#fff; border-color:#e0457b}
+#favbtn.on{background:#e0457b; border-color:#e0457b; color:#fff}
+nav.tabs a{font-size:10.5px}
 .stat{display:flex; gap:10px; margin-bottom:12px}
 .stat div{flex:1; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:10px; text-align:center}
 .stat b{display:block; font-size:22px}
@@ -222,6 +231,16 @@ const money=(n,cur)=>n==null?'-':(cur==='RMB'?'¥':'RM')+n.toFixed(2);
 const stars=n=>n?'★'.repeat(n)+'☆'.repeat(5-n):'';
 const UNIT_LABEL={meter:'meter',kg:'kg',yard:'yard',roll:'gulung',pcs:'helai'};
 function toast(msg,ms=2200){ const t=document.createElement('div'); t.className='toast'; t.textContent=msg; document.body.appendChild(t); setTimeout(()=>t.remove(),ms); }
+/* Favourite: auto bila rating 4-5, kecuali dibuang manual; atau ditanda manual */
+function isFav(e){ return e.fav===true || (e.fav!==false && (e.rating||0)>=4); }
+const TEXTURES=['Licin','Ribbed','Waffle','Mesh / berlubang','Pique','Terry / loopback','Slub','Brushed / berbulu','Crinkle','Lain-lain'];
+function textureLine(e){ return [...(e.textures||[]),e.textureNote].filter(Boolean).join(', '); }
+async function toggleFav(id){
+  const e=entries.find(x=>x.id===id)||await idb.get('entries',id); if(!e) return;
+  e.fav=!isFav(e); e.updatedAt=Date.now(); await idb.put('entries',e);
+  toast(e.fav?'♥ Masuk Favourite':'Dibuang dari Favourite');
+  await reload(); route();
+}
 function entryTitle(e){ return e.shopName||'(Tiada nama kedai)'; }
 function entryLoc(e){ return [e.building,e.floor&&('Tkt '+e.floor),e.lot&&('Lot '+e.lot)].filter(Boolean).join(' · '); }
 function fabricLine(e){ return [e.fabricType==='Lain-lain'?(e.fabricOther||'Lain-lain'):e.fabricType, e.gsm&&(e.gsm+' gsm'), e.composition].filter(Boolean).join(' · '); }
@@ -288,6 +307,7 @@ async function route(){
   if(view==='review') return renderReviewPick();
   if(view==='compare') return renderCompare();
   if(view==='more') return renderMore();
+  if(view==='fav') return renderFav();
   return renderList();
 }
 function shell(title,body,{tab,left,right,fab}={}){
@@ -297,7 +317,8 @@ function shell(title,body,{tab,left,right,fab}={}){
     ${fab?`<button class="fab" onclick="go('#/new')">＋ Tambah</button>`:''}
     <nav class="tabs">
       <a href="#/" class="${tab==='list'?'on':''}"><span class="ic">☰</span>Senarai</a>
-      <a href="#/review" class="${tab==='review'?'on':''}"><span class="ic">◐</span>Review Malam</a>
+      <a href="#/fav" class="${tab==='fav'?'on':''}"><span class="ic">♥</span>Favourite</a>
+      <a href="#/review" class="${tab==='review'?'on':''}"><span class="ic">◐</span>Review</a>
       <a href="#/compare" class="${tab==='compare'?'on':''}"><span class="ic">⇆</span>Banding</a>
       <a href="#/more" class="${tab==='more'?'on':''}"><span class="ic">⋯</span>Backup</a>
     </nav>`;
@@ -309,7 +330,7 @@ function filtered(){
   return entries.filter(e=>
     (listFilter.day==='all'||e.day===listFilter.day) &&
     (listFilter.status==='all'||(e.status||'Baru')===listFilter.status) &&
-    (!q || JSON.stringify([e.shopName,e.building,e.floor,e.lot,e.fabricType,e.fabricOther,e.composition,e.colors,e.notes,e.wechat,e.phone]).toLowerCase().includes(q))
+    (!q || JSON.stringify([e.shopName,e.building,e.floor,e.lot,e.fabricType,e.fabricOther,e.composition,e.colors,e.notes,e.wechat,e.phone,textureLine(e)]).toLowerCase().includes(q))
   );
 }
 function backupWarn(){
@@ -358,10 +379,46 @@ async function drawList(){
           <span class="badge ${e.status||'Baru'}">${e.status||'Baru'}</span>
           ${e.hydro==='Ya'?'<span class="badge hydro">Hydro</span>':''}
           <span class="stars">${stars(e.rating)}</span>
+          ${isFav(e)?'<span class="favmark">♥</span>':''}
         </div>
       </div></div>`;
   }).join('');
   hydrateImgs(box);
+}
+
+/* ================= Favourite ================= */
+async function renderFav(){
+  await reload();
+  const favs=entries.filter(isFav);
+  const groups={};
+  favs.forEach(e=>{ const k=e.building||'(Bangunan belum isi)'; (groups[k]=groups[k]||[]).push(e); });
+  const keys=Object.keys(groups).sort();
+  const card=e=>{
+    const cover=(e.shopPhotos&&e.shopPhotos[0])||(e.photos&&e.photos[0])||e.cardPhoto;
+    const p=num(e.priceRmb);
+    return `<div class="card favcard">
+      <div class="entry" onclick="go('#/e/${e.id}')">
+        ${cover?`<img class="thumb" data-pid="${cover}" alt="">`:`<div class="thumb">🏪</div>`}
+        <div class="info">
+          <h3>${esc(entryTitle(e))}</h3>
+          <div class="favloc">📍 ${esc([e.floor&&('Tkt '+e.floor),e.lot&&('Lot '+e.lot)].filter(Boolean).join(' · ')||'Lokasi belum isi')}</div>
+          <div class="sub">${esc(fabricLine(e))||'—'}</div>
+          <div class="price">${p!=null?`${money(p,'RMB')} <span class="sub">≈ ${money(rm(p))} / ${UNIT_LABEL[e.priceUnit]||'meter'}</span>`:'<span class="sub">Harga belum isi</span>'}</div>
+          <div style="margin-top:4px"><span class="stars">${stars(e.rating)}</span> <span class="badge ${e.status||'Baru'}">${e.status||'Baru'}</span></div>
+        </div>
+      </div>
+      <div class="favact">
+        ${e.wechat?`<button class="btn small" onclick="copyTxt('${esc(e.wechat)}')">WeChat</button>`:''}
+        ${e.phone?`<a class="btn small" href="tel:${esc(e.phone.replace(/\s/g,''))}" style="text-decoration:none">Call</a>`:''}
+        <button class="btn small" onclick="toggleFav('${e.id}')">Buang ♥</button>
+      </div>
+    </div>`;
+  };
+  const body=!favs.length?`<div class="empty"><div class="big">♥</div><p><b>Belum ada Favourite.</b></p><p>Supplier rating ★4 atau ★5 masuk sini auto. Boleh juga tekan ♡ dalam detail supplier.</p></div>`:`
+    <p class="sub" style="margin-top:0">${favs.length} supplier untuk pergi semula & deal. Disusun ikut bangunan supaya senang plan laluan. Rating ★4-5 masuk auto.</p>
+    ${keys.map(k=>`<h2 class="sec">🏢 ${esc(k)} (${groups[k].length})</h2>${groups[k].sort((a,b)=>String(a.floor||'').localeCompare(String(b.floor||''),undefined,{numeric:true})||String(a.lot||'').localeCompare(String(b.lot||''),undefined,{numeric:true})).map(card).join('')}`).join('')}`;
+  shell('♥ Favourite',body,{tab:'fav'});
+  hydrateImgs($('#app'));
 }
 
 /* ================= Form ================= */
@@ -370,8 +427,9 @@ const PEOPLE=['Ezam','Ilyas','Adieb'];
 let draft=null;
 async function renderForm(id){
   await reload();
-  if(id){ const e=entries.find(x=>x.id===id); if(!e) return go('#/'); draft=JSON.parse(JSON.stringify(e)); }
-  else draft={id:'e_'+uid(), createdAt:Date.now(), day:todayStr(), status:'Baru', fabricType:'Organic cotton', gsm:'160', priceUnit:'meter', moqUnit:'meter', hydro:'Tak pasti', sample:'', swatch:'', rating:0, foundBy:[settings.me], photos:[], cardPhoto:null};
+  if(id){ const e=entries.find(x=>x.id===id); if(!e) return go('#/'); draft=d0fix(JSON.parse(JSON.stringify(e))); }
+  else draft={id:'e_'+uid(), createdAt:Date.now(), day:todayStr(), status:'Baru', fabricType:'Organic cotton', gsm:'160', priceUnit:'meter', moqUnit:'meter', hydro:'Tak pasti', sample:'', swatch:'', rating:0, foundBy:[settings.me], photos:[], shopPhotos:[], textures:[], cardPhoto:null};
+  d0fix(draft);
   const d=draft;
   const seg=(key,opts,cls='')=>`<div class="seg ${cls}" data-key="${key}">${opts.map(o=>`<button type="button" data-v="${esc(o)}" class="${d[key]===o?'on':''}">${esc(o)}</button>`).join('')}</div>`;
   const inp=(key,label,attrs='')=>`<label class="f"><span>${label}</span><input data-key="${key}" value="${esc(d[key]||'')}" ${attrs}></label>`;
@@ -387,7 +445,10 @@ async function renderForm(id){
       <div class="row">${inp('floor','Tingkat','placeholder="3F"')}${inp('lot','No. lot / kedai','placeholder="A-123"')}</div>
       <div class="row">${inp('contactName','Nama orang','placeholder="cth: Mr Chen"')}</div>
       <div class="row">${inp('wechat','WeChat ID')}${inp('phone','Telefon','type="tel" inputmode="tel"')}</div>
-      <label class="f"><span>Gambar kad nama</span></label>
+      <label class="f"><span>Gambar kedai (depan kedai, signboard, no. lot)</span></label>
+      <div class="photos" id="shopgrid"></div>
+      <p class="hint">Supaya senang cari balik kedai ni esok.</p>
+      <label class="f" style="margin-top:10px"><span>Gambar kad nama</span></label>
       <div class="photos" id="cardgrid"></div>
     </fieldset>
     <fieldset><legend>Material</legend>
@@ -396,6 +457,8 @@ async function renderForm(id){
       <div class="row">${inp('composition','Komposisi','placeholder="cth: 100% organic cotton"')}</div>
       <div class="row">${inp('gsm','GSM','inputmode="decimal" placeholder="160"')}${inp('width','Lebar kain','placeholder="cth: 150 cm"')}</div>
       ${inp('colors','Warna ada','placeholder="cth: hitam, olive, sand"')}
+      <label class="f"><span>Texture kain <span class="sub">(boleh pilih lebih dari satu, tak wajib)</span></span><div class="seg" id="texpick">${TEXTURES.map(t=>`<button type="button" data-v="${esc(t)}" class="${(d.textures||[]).includes(t)?'on':''}">${esc(t)}</button>`).join('')}</div></label>
+      ${inp('textureNote','Nota texture','placeholder="cth: rasa macam kertas, sejuk, ada corak timbul"')}
       <label class="f"><span>Effect hydrochromic (keluar design bila basah)?</span>${seg('hydro',['Ya','Tak','Tak pasti'])}</label>
     </fieldset>
     <fieldset><legend>Harga & order</legend>
@@ -414,6 +477,7 @@ async function renderForm(id){
     </fieldset>
     <fieldset><legend>Penilaian</legend>
       <label class="f"><span>Rating</span><div class="ratepick" id="ratepick">${[1,2,3,4,5].map(n=>`<button type="button" data-n="${n}" class="${d.rating>=n?'on':''}">★</button>`).join('')}</div></label>
+      <label class="f"><span>Favourite (nak pergi semula untuk deal)</span><div class="seg"><button type="button" id="favbtn"></button></div><p class="hint">Rating ★4-5 masuk Favourite auto. Tekan untuk ubah.</p></label>
       <label class="f"><span>Siapa jumpa</span><div class="seg" id="foundby">${PEOPLE.map(p=>`<button type="button" data-v="${p}" class="${(d.foundBy||[]).includes(p)?'on':''}">${p}</button>`).join('')}</div></label>
       <label class="f"><span>Status</span>${seg('status',['Baru','Shortlist','Mungkin','Reject'],'status')}</label>
       <label class="f"><span>Tarikh</span><input type="date" data-key="day" value="${esc(d.day)}"></label>
@@ -434,23 +498,35 @@ async function renderForm(id){
     if(k==='fabricType') $('#otherbox').style.display=d.fabricType==='Lain-lain'?'':'none';
   }));
   $('#ratepick').addEventListener('click',ev=>{const b=ev.target.closest('button'); if(!b) return; const n=+b.dataset.n; d.rating=d.rating===n?0:n;
-    $('#ratepick').querySelectorAll('button').forEach(x=>x.classList.toggle('on',d.rating>=+x.dataset.n)); });
+    $('#ratepick').querySelectorAll('button').forEach(x=>x.classList.toggle('on',d.rating>=+x.dataset.n)); updFavBtn(); });
+  $('#favbtn').addEventListener('click',()=>{ d.fav=!isFav(d); updFavBtn(); });
+  $('#texpick').addEventListener('click',ev=>{const b=ev.target.closest('button'); if(!b) return; const t=b.dataset.v; d.textures=d.textures||[];
+    d.textures=d.textures.includes(t)?d.textures.filter(x=>x!==t):[...d.textures,t]; b.classList.toggle('on',d.textures.includes(t)); });
+  updFavBtn();
   $('#foundby').addEventListener('click',ev=>{const b=ev.target.closest('button'); if(!b) return; const p=b.dataset.v; d.foundBy=d.foundBy||[];
     d.foundBy=d.foundBy.includes(p)?d.foundBy.filter(x=>x!==p):[...d.foundBy,p]; b.classList.toggle('on',d.foundBy.includes(p)); });
   updRm(); drawPhotoGrids();
 }
+function d0fix(e){ e.photos=e.photos||[]; e.shopPhotos=e.shopPhotos||[]; e.textures=e.textures||[]; return e; }
+function updFavBtn(){ const b=$('#favbtn'); if(!b||!draft) return; const on=isFav(draft); b.textContent=on?'♥ Favourite':'♡ Bukan favourite'; b.classList.toggle('on',on); }
 function updRm(){ const el=$('#rmhint'); if(!el||!draft) return; const p=num(draft.priceRmb);
   el.textContent=p!=null?`≈ ${money(rm(p))} / ${UNIT_LABEL[draft.priceUnit]||'meter'}  (kadar ¥1 = RM${settings.rate})`:''; }
 async function drawPhotoGrids(){
   const g=$('#phgrid'); if(!g) return;
   g.innerHTML=draft.photos.map((p,i)=>`<div class="ph"><img data-pid="${p}" alt=""><button type="button" class="x" onclick="rmPhoto(${i})">✕</button></div>`).join('')+
     `<div class="addph" onclick="addPh()"><span class="plus">📷</span>Tambah gambar</div>`;
+  const sg=$('#shopgrid');
+  sg.innerHTML=draft.shopPhotos.map((p,i)=>`<div class="ph"><img data-pid="${p}" alt=""><button type="button" class="x" onclick="rmShop(${i})">✕</button></div>`).join('')+
+    `<div class="addph" onclick="addShop()"><span class="plus">🏪</span>Gambar kedai</div>`;
+  hydrateImgs(sg);
   const c=$('#cardgrid');
   c.innerHTML=draft.cardPhoto?`<div class="ph"><img data-pid="${draft.cardPhoto}" alt=""><button type="button" class="x" onclick="rmCard()">✕</button></div>`:`<div class="addph" onclick="addCard()"><span class="plus">🪪</span>Kad nama</div>`;
   hydrateImgs(g); hydrateImgs(c);
 }
 async function addPh(){ const ids=await addPhotosFromPicker(true); draft.photos.push(...ids); drawPhotoGrids(); }
 async function addCard(){ const ids=await addPhotosFromPicker(false); if(ids[0]) draft.cardPhoto=ids[0]; drawPhotoGrids(); }
+async function addShop(){ const ids=await addPhotosFromPicker(true); draft.shopPhotos.push(...ids); drawPhotoGrids(); }
+function rmShop(i){ draft.shopPhotos.splice(i,1); drawPhotoGrids(); }
 function rmPhoto(i){ draft.photos.splice(i,1); drawPhotoGrids(); }
 function rmCard(){ draft.cardPhoto=null; drawPhotoGrids(); }
 async function saveDraft(){
@@ -467,8 +543,8 @@ async function delEntry(id){
 }
 async function cleanupPhotos(){
   const es=await idb.all('entries'); const used=new Set();
-  es.forEach(e=>{(e.photos||[]).forEach(p=>used.add(p)); if(e.cardPhoto) used.add(e.cardPhoto);});
-  if(draft){ (draft.photos||[]).forEach(p=>used.add(p)); if(draft.cardPhoto) used.add(draft.cardPhoto); }
+  const mark=e=>{(e.photos||[]).forEach(p=>used.add(p)); (e.shopPhotos||[]).forEach(p=>used.add(p)); if(e.cardPhoto) used.add(e.cardPhoto);};
+  es.forEach(mark); if(draft) mark(draft);
   const ps=await tx('photos','readonly',s=>req2p(s.getAllKeys()));
   for(const k of ps) if(!used.has(k)){ await idb.del('photos',k); urlCache.delete(k); }
 }
@@ -478,7 +554,7 @@ function kvRows(e){
   const p=num(e.priceRmb);
   return [
     ['Bangunan',e.building],['Tingkat',e.floor],['Lot',e.lot],['Orang',e.contactName],['WeChat',e.wechat],['Telefon',e.phone],
-    ['Kain',e.fabricType==='Lain-lain'?(e.fabricOther||'Lain-lain'):e.fabricType],['Komposisi',e.composition],['GSM',e.gsm],['Lebar',e.width],['Warna',e.colors],['Hydrochromic',e.hydro],
+    ['Kain',e.fabricType==='Lain-lain'?(e.fabricOther||'Lain-lain'):e.fabricType],['Komposisi',e.composition],['GSM',e.gsm],['Lebar',e.width],['Warna',e.colors],['Texture',textureLine(e)],['Hydrochromic',e.hydro],
     ['Harga',p!=null?`${money(p,'RMB')} (≈ ${money(rm(p))}) / ${UNIT_LABEL[e.priceUnit]||'meter'}`:''],
     ['MOQ',e.moq?`${e.moq} ${UNIT_LABEL[e.moqUnit]||''}`:''],['Lead time',e.leadTime],['Sample',e.sample],['Swatch',e.swatch],
     ['Jumpa oleh',(e.foundBy||[]).join(', ')],['Tarikh',fmtDay(e.day)]
@@ -493,8 +569,10 @@ async function renderDetail(id){
     <h2 style="margin:14px 0 2px; font-size:22px">${esc(entryTitle(e))}</h2>
     <div class="sub">${esc(entryLoc(e))}</div>
     <div style="margin:8px 0; display:flex; gap:6px; align-items:center"><span class="badge ${e.status||'Baru'}">${e.status||'Baru'}</span>${e.hydro==='Ya'?'<span class="badge hydro">Hydro</span>':''}<span class="stars" style="font-size:16px">${stars(e.rating)}</span></div>
+    <button class="btn block favtoggle ${isFav(e)?'on':''}" onclick="toggleFav('${e.id}')">${isFav(e)?'♥ Dalam Favourite (tekan untuk buang)':'♡ Tambah ke Favourite'}</button>
     <div class="seg status" id="qstatus" style="margin:10px 0">${['Shortlist','Mungkin','Reject'].map(s=>`<button data-v="${s}" class="${e.status===s?'on':''}">${s}</button>`).join('')}</div>
     <div class="card"><dl class="kv">${kvRows(e).map(([k,v])=>`<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl></div>
+    ${(e.shopPhotos||[]).length?`<h2 class="sec">Gambar kedai</h2><div class="photos">${e.shopPhotos.map(p=>`<div class="ph" onclick="lightbox('${p}')"><img data-pid="${p}" alt=""></div>`).join('')}</div>`:''}
     ${e.notes?`<h2 class="sec">Nota</h2><div class="card" style="white-space:pre-wrap">${esc(e.notes)}</div>`:''}
     ${e.cardPhoto?`<h2 class="sec">Kad nama</h2><img class="detail-hero" style="aspect-ratio:auto" data-pid="${e.cardPhoto}" onclick="lightbox('${e.cardPhoto}')" alt="">`:''}
     ${e.wechat?`<button class="btn block" style="margin-top:12px" onclick="copyTxt('${esc(e.wechat)}')">Salin WeChat ID</button>`:''}`;
@@ -528,7 +606,7 @@ async function startReview(day){
 }
 async function drawReview(){
   let el=$('#rv'); if(!el){ el=document.createElement('div'); el.id='rv'; el.className='review'; document.body.appendChild(el);}
-  const e=rv.list[rv.i]; const imgs=[...(e.photos||[]),...(e.cardPhoto?[e.cardPhoto]:[])];
+  const e=rv.list[rv.i]; const imgs=[...(e.photos||[]),...(e.shopPhotos||[]),...(e.cardPhoto?[e.cardPhoto]:[])];
   if(rv.img>=imgs.length) rv.img=0;
   const p=num(e.priceRmb);
   const fact=(k,v)=>v?`<div class="fact"><b>${k}</b>${esc(v)}</div>`:'';
@@ -540,11 +618,11 @@ async function drawReview(){
       <h2>${esc(entryTitle(e))}</h2>
       <div class="loc">${esc(entryLoc(e))}</div>
       <div class="bigprice">${p!=null?`${money(p,'RMB')} <span style="font-size:17px;color:#ddd">≈ ${money(rm(p))} / ${UNIT_LABEL[e.priceUnit]||'meter'}</span>`:'<span style="font-size:17px;color:#aaa">Harga belum isi</span>'}</div>
-      <div><span class="stars" style="font-size:18px">${stars(e.rating)}</span> ${e.hydro==='Ya'?'<span class="badge hydro">Hydrochromic</span>':''}</div>
+      <div><span class="stars" style="font-size:18px">${stars(e.rating)}</span> ${isFav(e)?'<span class="badge" style="background:#e0457b">♥ Favourite</span>':''} ${e.hydro==='Ya'?'<span class="badge hydro">Hydrochromic</span>':''}</div>
       <div class="facts">
         ${fact('Kain',e.fabricType==='Lain-lain'?(e.fabricOther||'Lain-lain'):e.fabricType)}${fact('GSM',e.gsm)}${fact('Komposisi',e.composition)}${fact('Warna',e.colors)}
         ${fact('MOQ',e.moq?`${e.moq} ${UNIT_LABEL[e.moqUnit]||''}`:'')}${fact('Lead time',e.leadTime)}${fact('Sample',e.sample)}${fact('Swatch',e.swatch)}
-        ${fact('Hydrochromic',e.hydro)}${fact('Jumpa oleh',(e.foundBy||[]).join(', '))}${fact('WeChat',e.wechat)}${fact('Lebar',e.width)}
+        ${fact('Texture',textureLine(e))}${fact('Hydrochromic',e.hydro)}${fact('Jumpa oleh',(e.foundBy||[]).join(', '))}${fact('WeChat',e.wechat)}${fact('Lebar',e.width)}
       </div>
       ${e.notes?`<div class="note">${esc(e.notes)}</div>`:''}
     </div>
@@ -610,6 +688,7 @@ function drawCmp(){
     ${row('Lead time',e=>esc(e.leadTime||'-'))}
     ${row('Sample',e=>esc(e.sample||'-'))}
     ${row('Swatch',e=>esc(e.swatch||'-'))}
+    ${row('Texture',e=>esc(textureLine(e)||'-'))}
     ${row('Warna',e=>esc(e.colors||'-'))}
     ${row('Rating',e=>`<span class="stars">${stars(e.rating)||'-'}</span>`,e=>maxRate>0&&e.rating===maxRate)}
     ${row('Lokasi',e=>esc(entryLoc(e)||'-'))}
@@ -657,7 +736,7 @@ async function renderMore(){
     </div>
     <h2 class="sec">Zon bahaya</h2>
     <button class="btn danger block" onclick="wipeAll()">Padam semua data</button>
-    <p class="hint" style="text-align:center; margin-top:16px">OFFNORM Supplier Log v1.0 · offline</p>`;
+    <p class="hint" style="text-align:center; margin-top:16px">OFFNORM Supplier Log v1.1 · offline</p>`;
   shell('Backup & Export',body,{tab:'more'});
 }
 async function saveSet(){
@@ -702,9 +781,9 @@ $('#restorepick').addEventListener('change',async ev=>{
 function csvCell(v){ v=String(v??''); return /[",\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v; }
 async function doCSV(){
   await reload();
-  const head=['Tarikh','Status','Rating','Nama kedai','Bangunan','Tingkat','Lot','Nama orang','WeChat','Telefon','Jenis kain','Komposisi','GSM','Lebar','Warna','Hydrochromic','Harga RMB','Per','Harga RM (anggaran)','Kadar ¥1=RM','MOQ','Unit MOQ','Lead time','Sample','Swatch','Jumpa oleh','Bil gambar','Nota'];
+  const head=['Tarikh','Status','Rating','Nama kedai','Bangunan','Tingkat','Lot','Nama orang','WeChat','Telefon','Jenis kain','Komposisi','GSM','Lebar','Warna','Texture','Hydrochromic','Favourite','Harga RMB','Per','Harga RM (anggaran)','Kadar ¥1=RM','MOQ','Unit MOQ','Lead time','Sample','Swatch','Jumpa oleh','Bil gambar kain','Bil gambar kedai','Nota'];
   const rows=entries.slice().sort((a,b)=>a.createdAt-b.createdAt).map(e=>{const p=num(e.priceRmb); return [e.day,e.status||'Baru',e.rating||'',e.shopName,e.building,e.floor,e.lot,e.contactName,e.wechat,e.phone,
-    e.fabricType==='Lain-lain'?(e.fabricOther||'Lain-lain'):e.fabricType,e.composition,e.gsm,e.width,e.colors,e.hydro,p??'',UNIT_LABEL[e.priceUnit]||'',p!=null?rm(p).toFixed(2):'',settings.rate,e.moq,UNIT_LABEL[e.moqUnit]||'',e.leadTime,e.sample,e.swatch,(e.foundBy||[]).join(' / '),(e.photos||[]).length,e.notes];});
+    e.fabricType==='Lain-lain'?(e.fabricOther||'Lain-lain'):e.fabricType,e.composition,e.gsm,e.width,e.colors,textureLine(e),e.hydro,isFav(e)?'Ya':'',p??'',UNIT_LABEL[e.priceUnit]||'',p!=null?rm(p).toFixed(2):'',settings.rate,e.moq,UNIT_LABEL[e.moqUnit]||'',e.leadTime,e.sample,e.swatch,(e.foundBy||[]).join(' / '),(e.photos||[]).length,(e.shopPhotos||[]).length,e.notes];});
   const csv='﻿'+[head,...rows].map(r=>r.map(csvCell).join(',')).join('\r\n');
   await shareOrDownload(new Blob([csv],{type:'text/csv'}),`OFFNORM-supplier-${stamp()}.csv`);
 }
@@ -713,8 +792,8 @@ async function doPrint(){
   const list=entries.slice().sort((a,b)=>a.createdAt-b.createdAt);
   const pr=$('#print');
   pr.innerHTML=`<h1>OFFNORM · Supplier Log Guangzhou</h1><div>${list.length} supplier · dijana ${new Date().toLocaleString('ms-MY')} · kadar ¥1 = RM${settings.rate}</div>`+
-    list.map(e=>`<div class="p-entry"><div class="p-imgs">${[...(e.photos||[]).slice(0,4),...(e.cardPhoto?[e.cardPhoto]:[])].map(p=>`<img data-pid="${p}">`).join('')}</div>
-      <div><h3>${esc(entryTitle(e))} — ${e.status||'Baru'} ${stars(e.rating)}</h3><table>${kvRows(e).map(([k,v])=>`<tr><td>${k}</td><td>${esc(v)}</td></tr>`).join('')}${e.notes?`<tr><td>Nota</td><td>${esc(e.notes)}</td></tr>`:''}</table></div></div>`).join('');
+    list.map(e=>`<div class="p-entry"><div class="p-imgs">${[...(e.photos||[]).slice(0,3),...(e.shopPhotos||[]).slice(0,1),...(e.cardPhoto?[e.cardPhoto]:[])].map(p=>`<img data-pid="${p}">`).join('')}</div>
+      <div><h3>${esc(entryTitle(e))} — ${e.status||'Baru'} ${stars(e.rating)}${isFav(e)?' ♥':''}</h3><table>${kvRows(e).map(([k,v])=>`<tr><td>${k}</td><td>${esc(v)}</td></tr>`).join('')}${e.notes?`<tr><td>Nota</td><td>${esc(e.notes)}</td></tr>`:''}</table></div></div>`).join('');
   const imgs=[...pr.querySelectorAll('img[data-pid]')];
   await hydrateImgs(pr);
   await Promise.all(imgs.map(i=>i.complete?0:new Promise(r=>{i.onload=i.onerror=r;})));
@@ -731,7 +810,11 @@ async function wipeAll(){
   await loadSettings();
   try{ if(navigator.storage&&navigator.storage.persist) navigator.storage.persist(); }catch(_){}
   route();
-  if('serviceWorker' in navigator){ navigator.serviceWorker.register('sw.js').catch(e=>console.warn('SW',e)); }
+  if('serviceWorker' in navigator){
+    const hadController=!!navigator.serviceWorker.controller; let reloaded=false;
+    navigator.serviceWorker.addEventListener('controllerchange',()=>{ if(hadController && !reloaded){ reloaded=true; if(/^#\/(new|edit)/.test(location.hash)){ toast('Versi baru siap. Tutup & buka app semula lepas simpan.',4000); } else { toast('Versi baru dipasang ✓'); setTimeout(()=>location.reload(),800); } } });
+    navigator.serviceWorker.register('sw.js').then(r=>{ try{ r.update(); }catch(_){} }).catch(e=>console.warn('SW',e));
+  }
 })();
 </script>
 </body>

@@ -32,6 +32,13 @@ Tips: Default dah set **Organic cotton, 160 gsm**. Tukar kalau lain.
 
 ---
 
+### Baru dalam versi 1.1
+- **Gambar kedai:** dalam bahagian Kedai, tekan **🏪 Gambar kedai**. Snap depan kedai, signboard, no. lot. Senang cari balik esok.
+- **Texture kain:** pilih satu atau lebih (Licin, Ribbed, Waffle, Mesh, Pique, Terry, Slub, Brushed, Crinkle) + nota texture. Tak wajib.
+- **Favourite ♥:** supplier rating ★4 atau ★5 masuk tab **Favourite** auto. Boleh tekan ♡/♥ dalam detail supplier untuk tambah atau buang manual. Tab Favourite susun ikut bangunan & tingkat, ada butang WeChat & Call, sesuai untuk plan pergi semula dan deal hari seterusnya.
+
+---
+
 ## C. Meeting malam (Review Malam)
 
 1. Tekan tab **Review Malam** kat bawah.
